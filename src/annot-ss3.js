@@ -829,7 +829,7 @@ function shapePts(k,a,b,sp){ var dx=b[0]-a[0], dy=b[1]-a[1], L=Math.hypot(dx,dy)
  return /slur|ellipse/.test(k)?P:dens(P,Math.max(1,sp*0.4)); }
 // une forme peut donner plusieurs traits (portée, barre de reprise) ou une surface (cache, plein)
 function shapeParts(k,a,b,sp,w){ var o=shOpt(k), D=function(P){ return dens(P,Math.max(1,sp*0.4)); };
- if(k==='staff'){ o.n=Math.max(3,Math.min(12,o.n||5)); var dx=b[0]-a[0], dy=b[1]-a[1], L=Math.hypot(dx,dy)||1, n=[-dy/L,dx/L], N=o.n||5, out=[]; for(var i=0;i<N;i++){ var f=(i-(N-1)/2)*sp; out.push({P:D([[a[0]+n[0]*f,a[1]+n[1]*f],[b[0]+n[0]*f,b[1]+n[1]*f]]),w:Math.min(w,0.13)}); } return out; }
+ if(k==='staff'){ o.n=Math.max(3,Math.min(12,o.n||5)); var dx=b[0]-a[0], dy=b[1]-a[1], L=Math.hypot(dx,dy)||1, n=[-dy/L,dx/L], N=o.n||5, out=[]; for(var i=0;i<N;i++){ var f=(i-(N-1)/2)*sp; out.push({P:D([[a[0]+n[0]*f,a[1]+n[1]*f],[b[0]+n[0]*f,b[1]+n[1]*f]]),w:Math.min(w,0.13)}); } var h=(N-1)/2*sp; [a,b].forEach(function(e){ out.push({P:D([[e[0]-n[0]*h,e[1]-n[1]*h],[e[0]+n[0]*h,e[1]+n[1]*h]]),w:Math.min(w,0.13)}); }); return out; }
  if(k==='repeat'){ var x=a[0], right=b[0]>=a[0], y0=Math.min(a[1],b[1]), y1=Math.max(a[1],b[1]), s2=sp;
   if(o.auto&&MAP){ var Y=sysAt(a[1]); if(Y){ var S=Y.staves.slice().sort(function(p,q){ return Math.abs((p.top+p.bot)/2-a[1])-Math.abs((q.top+q.bot)/2-a[1]); })[0]; if(S){ y0=S.top; y1=S.bot; s2=S.sp; } } } // hauteur de la portée la plus proche
   var ym=(y0+y1)/2, g=right?1:-1, xt=x+g*s2*0.6, xd=x+g*s2*1.15; // points du côté où le geste se termine
