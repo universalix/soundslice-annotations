@@ -43,5 +43,5 @@ entrée par partition. Le menu « … » permet de les exporter et de les import
 
 - Tampons musicaux : police « soundslice » déjà chargée par la page Soundslice
   (norme SMuFL) — elle n'est ni copiée ni redistribuée ici.
-- Icônes des collections Symboles, Personnes et Multimédia : [Lucide](https://lucide.dev),
-  licence ISC.
+- Icônes des collections Symboles, Personnes et Multimédia : [Ionicons](https://ionic.io/ionicons),
+  licence MIT.
