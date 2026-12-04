@@ -757,7 +757,7 @@ function slideColl(dir){ var P=pops.stamp, G=P.querySelector('.grid'); if(!G){ s
  P.addEventListener('pointermove',function(e){ if(!sw) return; var dx=e.clientX-sw.x, dy=e.clientY-sw.y;
   if(!sw.h&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.3){ sw.h=true; try{ P.setPointerCapture(e.pointerId); }catch(_){} }
   if(sw.h){ sw.G.style.transition='none'; sw.G.style.transform='translateX('+dx+'px)'; } });
- function end(e){ if(!sw) return; var dx=e.clientX-sw.x, G=sw.G, h=sw.h; sw=null; if(!h) return; P.__swiped=Date.now();
+ function end(e){ if(!sw) return; var dx=e.clientX-sw.x, dy=e.clientY-sw.y, G=sw.G, h=sw.h||(Math.abs(dx)>60&&Math.abs(dy)<Math.abs(dx)*0.6); sw=null; if(!h) return; P.__swiped=Date.now();
   if(Math.abs(dx)>60){ var dir=dx<0?1:-1, W=G.offsetWidth||300; G.style.transition='transform .14s ease-in'; G.style.transform='translateX('+(-dir*W)+'px)';
    setTimeout(function(){ st.coll=(st.coll+dir+COLL.length)%COLL.length; savePrefs(); renderStampPanel(); var N=P.querySelector('.grid'); if(!N) return; N.style.transition='none'; N.style.transform='translateX('+(dir*W)+'px)'; N.offsetWidth; N.style.transition='transform .2s ease-out'; N.style.transform='translateX(0)'; },140); }
   else { G.style.transition='transform .15s ease-out'; G.style.transform='translateX(0)'; } }
