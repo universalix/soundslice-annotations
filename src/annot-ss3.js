@@ -439,7 +439,7 @@ var st={mode:'read', instant:true, tool:'draw', preset:'p1', presets:DEF_PRESETS
  ruler:false, anch:false, visible:true, palette:'forscore', barY:null, top:false};
 try{ var pref=JSON.parse(localStorage.getItem('ssAnn3:prefs')||'{}'); ['preset','presets','stampS','stampC','coll','stpPos','shapeC','shapeO','shpPos','shape','shapeW','textS','erS','top','instant','tool','palette','barY'].forEach(function(k){ if(pref[k]!=null) st[k]=pref[k]; });
  if(pref.stampG){ var sg=STAMPS.filter(function(s){ return s[0]===pref.stampG; })[0]; if(sg) st.stamp=sg; } }catch(e){}
-if(!COLL[st.coll]) st.coll=0; if(!SHI[st.shape]||st.shape==='slur') st.shape='slurU';
+if(!COLL[st.coll]) st.coll=0;
 if(st.tool==='pen'||st.tool==='hl') st.tool='draw';
 if(!st.presets||!st.presets.length) st.presets=DEF_PRESETS.slice();
 function savePrefs(){ try{ localStorage.setItem('ssAnn3:prefs',JSON.stringify({preset:st.preset,presets:st.presets,stampS:st.stampS,stampC:st.stampC,coll:st.coll,stpPos:st.stpPos,stampG:st.stamp[0],shape:st.shape,shapeW:st.shapeW,shapeC:st.shapeC,shapeO:st.shapeO,shpPos:st.shpPos,textS:st.textS,erS:st.erS,top:!!st.top,instant:!!st.instant,tool:st.tool,palette:st.palette,barY:st.barY})); }catch(e){} }
@@ -1067,6 +1067,7 @@ var api={dead:false, version:3, build:BUILD, map:function(){ return MAP; }, scan
  toggle:function(){ if(!st.hidden){ exitAnn(true); st.hidden=true; mini.style.display='none'; box.style.display='none'; closePops(); showRuler(); } else { st.hidden=false; box.style.display=st.visible?'':'none'; mini.style.display='flex'; } }};
 window.__ssAnn3=api;
 if(['draw','eraser','text','stamp','shape','select'].indexOf(st.tool)<0) st.tool='draw';
+if(!SHI[st.shape]||st.shape==='slur') st.shape='slurU';
 buildBar(); if(compactMQ.addEventListener) compactMQ.addEventListener('change',function(){ buildBar(); }); window.addEventListener('resize',function(){ placeBar(); RU.len=rulerLen(); showRuler(); });
 st.hidden=false; bar.style.display='none'; mini.style.display='flex'; place2(); syncBar();
 (function loop(){ if(!api.dead){ place(); requestAnimationFrame(loop); } })();
