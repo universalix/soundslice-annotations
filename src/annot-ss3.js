@@ -485,7 +485,7 @@ function syncBar(){
  var L=store.layers.filter(function(l){ return l.id===store.active; })[0]; document.getElementById('ssa3ln').textContent=L?L.name:'Calques';
  document.getElementById('ssa3st').textContent=st.stamp[0]==='lunettes'?'oo':st.stamp[0];
  info.textContent=scanning?'Recalage…':(MAP?'':'Analyse…');
- var s=document.getElementById('ssa3stats'); if(s&&MAP) s.textContent=MAP.ms.length+' mesures sur '+MAP.systems.length+' lignes'+(MAP.stats?' · relevé en '+(MAP.stats.t/1000).toFixed(1)+' s':' · mise en page mémorisée'); }
+ var s=document.getElementById('ssa3stats'); if(s&&MAP) s.textContent=MAP.ms.length+' mesures sur '+MAP.systems.length+' lignes'+(MAP.stats?' · relevé en '+(MAP.stats.t/1000).toFixed(1)+' s':' · mise en page mémorisée')+' · version '+BUILD; }
 
 /* ---------------- annuler / rétablir ---------------- */
 var undoS=[], redoS=[];
@@ -683,7 +683,8 @@ document.addEventListener('keydown',function(e){ if(!api||api.dead||st.hidden) r
  else if((k==='escape'||k==='m')&&st.mode==='ann'){ exitAnn(true); e.stopPropagation(); }
  else if(k==='0'&&st.mode==='ann'){ animZ(1,0,0); e.stopPropagation(); } },true);
 
-var api={dead:false, version:3, map:function(){ return MAP; }, scan:function(){ return scan(); }, store:function(){ return store; }, sig:sig,
+var BUILD='__BUILD__';
+var api={dead:false, version:3, build:BUILD, map:function(){ return MAP; }, scan:function(){ return scan(); }, store:function(){ return store; }, sig:sig,
  relayout:relayout, zoomAt:function(x,y,k){ zoomAt(x,y,k); return Z; }, mode:function(){ return st.mode; }, stavesIn:stavesIn, probe:probe, trace:function(){ return TRACE; }, errors:function(){ return ERR; },
  toggle:function(){ if(!st.hidden){ exitAnn(true); st.hidden=true; mini.style.display='none'; box.style.display='none'; closePops(); } else { st.hidden=false; box.style.display=st.visible?'':'none'; mini.style.display='flex'; } }};
 window.__ssAnn3=api;
