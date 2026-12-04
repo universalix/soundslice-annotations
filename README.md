@@ -38,3 +38,10 @@ entrée par partition. Le menu « … » permet de les exporter et de les import
 
 - `src/annot-ss3.js` : code source.
 - `ss3.min.js` : version compacte chargée par le favori (`./build.sh` la reconstruit).
+
+## Crédits
+
+- Tampons musicaux : police « soundslice » déjà chargée par la page Soundslice
+  (norme SMuFL) — elle n'est ni copiée ni redistribuée ici.
+- Icônes des collections Symboles, Personnes et Multimédia : [Lucide](https://lucide.dev),
+  licence ISC.
