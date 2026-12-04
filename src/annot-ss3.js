@@ -13,8 +13,63 @@ if(!sc||!cv||!ml||!bbg){ alert('Ouvrez une partition Soundslice (avec la notatio
 var NS='http://www.w3.org/2000/svg', PATH=location.pathname, KEY='ssAnn3:'+PATH, MKEY='ssAnn3Maps:'+PATH;
 var COLORS=[['Graphite','#2b2b2b'],['Rouge','#d7263d'],['Bleu','#1f5fd6'],['Vert','#138a4a'],['Jaune','#ffd400']];
 var SIZES={pen:[0.14,0.24,0.4], hl:[1.1,1.7,2.6], text:[1.6,2.2,3.0], stamp:[2.0,2.8,3.8]};
-var STAMPS=[['mf','dyn'],['p','dyn'],['mp','dyn'],['f','dyn'],['pp','dyn'],['ff','dyn'],['cresc.','dyn'],['dim.','dyn'],
- ['✓','g'],['’','g'],['lunettes','svg'],['↑','g'],['↓','g'],['♯','g'],['♭','g'],['♮','g'],['○','g'],['1','g']];
+/* ---------------- tampons (collections façon forScore) ----------------
+   Un tampon = [identifiant, genre]. Genres : dyn (nuance, italique gras), it (italique), serif (gras à empattements),
+   g (gras sans empattement), r (normal), ts (chiffrage de mesure « 4/4 »), svg (dessin vectoriel de SV ci-dessous). */
+var SV={
+ stacc:'<circle cx="12" cy="12" r="2.4" fill="currentColor"/>',
+ staccis:'<path d="M12 17L9.6 7h4.8z" fill="currentColor"/>',
+ accent:'<path d="M5 7.5L19 12 5 16.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter"/>',
+ tenuto:'<path d="M5 12h14" stroke="currentColor" stroke-width="2.6"/>',
+ marcato:'<path d="M7 18L12 6l5 12" fill="none" stroke="currentColor" stroke-width="2.6"/>',
+ plus:'<path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2"/>',
+ harm:'<circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+ fermata:'<path d="M3.5 16a8.5 8.5 0 0 1 17 0" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="14.5" r="1.7" fill="currentColor"/>',
+ upbow:'<path d="M7 5l5 14 5-14" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+ downbow:'<path d="M6 19V7h12v12" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 7h12v3.5H6z" fill="currentColor"/>',
+ mordent:'<path d="M2 15l3.3-5 3.3 5 3.3-5 3.4 5 3.3-5 3.4 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
+ invmord:'<path d="M2 15l3.3-5 3.3 5 3.3-5 3.4 5 3.3-5 3.4 5M12 5v14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
+ turn:'<path d="M3 13.5c0-3.5 3.6-4.6 6-2.4l6 4.8c2.4 2.2 6 1.1 6-2.4 0-2.3-2-3.3-3.6-2.5M3 13.5c0 2.3 2 3.3 3.6 2.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+ arpeg:'<path d="M12 2q3.5 2 0 4t0 4 0 4 0 4 0 4" fill="none" stroke="currentColor" stroke-width="2"/>',
+ trem:'<path d="M6 9.5l12-4M6 14l12-4M6 18.5l12-4" stroke="currentColor" stroke-width="2.6"/>',
+ breath:'<path d="M11 6.5a2.4 2.4 0 1 1 2.4 2.6c.3 3-1 5.3-3.4 6.6" fill="currentColor" stroke="currentColor" stroke-width="1.2"/>',
+ caesura:'<path d="M6.5 19l5-14M12.5 19l5-14" stroke="currentColor" stroke-width="2.4"/>',
+ dsharp:'<path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="3.4" stroke-linecap="square"/>',
+ whole:'<ellipse cx="12" cy="12" rx="5.6" ry="3.6" fill="none" stroke="currentColor" stroke-width="2.4" transform="rotate(-18 12 12)"/>',
+ half:'<ellipse cx="10" cy="17.5" rx="4.2" ry="2.8" fill="none" stroke="currentColor" stroke-width="1.8" transform="rotate(-20 10 17.5)"/><path d="M13.8 16.6V3" stroke="currentColor" stroke-width="1.6"/>',
+ quarter:'<ellipse cx="10" cy="17.5" rx="4.2" ry="2.8" fill="currentColor" transform="rotate(-20 10 17.5)"/><path d="M13.8 16.6V3" stroke="currentColor" stroke-width="1.6"/>',
+ eighth:'<ellipse cx="9" cy="17.5" rx="4.2" ry="2.8" fill="currentColor" transform="rotate(-20 9 17.5)"/><path d="M12.8 16.6V3q1 5 5.5 7.5" fill="none" stroke="currentColor" stroke-width="1.6"/>',
+ wrest:'<path d="M3 9h18" stroke="currentColor" stroke-width="1.4"/><path d="M7 9h10v4H7z" fill="currentColor"/>',
+ hrest:'<path d="M3 14h18" stroke="currentColor" stroke-width="1.4"/><path d="M7 10h10v4H7z" fill="currentColor"/>',
+ qrest:'<path d="M10 3l4.5 5.2-3.6 4.2 4.3 5c-3-1.2-5.6-.3-3.4 3.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>',
+ erest:'<circle cx="9" cy="8.5" r="2.1" fill="currentColor"/><path d="M9 10.2c2.4 1 4.6-.2 6.6-2.6L10.5 20" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+ segno:'<path d="M15.5 7.2c-.6-1.6-2-2.4-3.6-2.4-2.2 0-3.7 1.4-3.7 3.2 0 4 7.6 3.2 7.6 7.8 0 1.9-1.6 3.4-3.9 3.4-1.8 0-3.3-1-3.8-2.6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M6 19L18 5" stroke="currentColor" stroke-width="1.4"/><circle cx="7.2" cy="11" r="1.4" fill="currentColor"/><circle cx="16.8" cy="13" r="1.4" fill="currentColor"/>',
+ coda:'<ellipse cx="12" cy="12" rx="6" ry="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v20M2.5 12h19" stroke="currentColor" stroke-width="1.5"/>',
+ lunettes:'<g transform="translate(-3 4) scale(1)" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="7" cy="9" r="5"/><circle cx="23" cy="9" r="5"/><path d="M12 8q3-3 6 0M2 7L1 3M28 7l1-4"/></g>',
+ eye:'<path d="M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',
+ ear:'<path d="M7.5 9a5 5 0 0 1 10 0c0 3.2-3 4-3 7a3 3 0 0 1-5.5 1.6M10.5 9.5a2 2 0 0 1 4 0c0 1.2-1 1.6-1.6 2.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+ hand:'<path d="M3 11h11a2 2 0 0 1 0 4H9M14 11V7.5a1.5 1.5 0 0 1 3 0V13c0 4-2.5 6-6 6H7c-2 0-4-1.5-4-4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>'};
+var SVL={stacc:'Staccato',staccis:'Staccatissimo',accent:'Accent',tenuto:'Tenuto',marcato:'Marcato',plus:'Bouché',harm:'Harmonique',fermata:'Point d\'orgue',upbow:'Tiré',downbow:'Poussé',mordent:'Mordant',invmord:'Mordant inférieur',turn:'Gruppetto',arpeg:'Arpège',trem:'Trémolo',breath:'Respiration',caesura:'Césure',dsharp:'Double dièse',whole:'Ronde',half:'Blanche',quarter:'Noire',eighth:'Croche',wrest:'Pause',hrest:'Demi-pause',qrest:'Soupir',erest:'Demi-soupir',segno:'Segno',coda:'Coda',lunettes:'Lunettes (attention)',eye:'Regarder',ear:'Écouter',hand:'Attention'};
+function D(a){ return a.map(function(x){ return [x,'dyn']; }); } function Gs(a,k){ return a.map(function(x){ return [x,k||'g']; }); } function S(a){ return a.map(function(x){ return [x,'svg']; }); }
+var COLL=[
+ {name:'Tampons',items:[['♭','g'],['♯','g'],['♮','g'],['♭♭','g'],['dsharp','svg']].concat(Gs(['0','1','2','3','4','5','6','7','8','9'],'serif'),D(['ppp','pp','p','mp','mf','f','ff','fff','sfz','fp']),
+  S(['stacc','staccis','accent','tenuto','marcato','plus','harm','fermata','upbow','downbow']),[['tr','dyn']],S(['mordent','invmord','turn']),Gs(['8va','8vb'],'it'),S(['arpeg']),[['Ped.','it'],['*','g']],S(['trem']),
+  Gs(['p','i','m','a'],'r'),S(['breath','caesura','whole','half','quarter','eighth','wrest','hrest','qrest','erest']))},
+ {name:'Tampons Pro',items:S(['segno','coda']).concat(Gs(['D.C.','D.S.','Coda'],'serif'),Gs(['Fine','cresc.','dim.','rit.','rall.','a tempo','simile','solo','tutti','div.','unis.'],'it'),
+  Gs(['4/4','3/4','2/4','2/2','3/8','6/8','9/8','12/8','5/4','6/4'],'ts'),[['C','serif'],['lunettes','svg']],Gs(['⌊','⌈','⌋','⌉']),Gs(['①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩']),Gs(['I','II','III','IV','V','VI','VII','VIII','IX','X'],'serif'),Gs(['i','ii','iii','iv','v','vi'],'serif'))},
+ {name:'Flèches',items:Gs(['←','→','↑','↓','↖','↗','↘','↙','↔','↕','↩','↪','⤴','⤵','⟲','⟳','⇐','⇒','⇑','⇓'])},
+ {name:'Lettres et chiffres',items:Gs('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')).concat(Gs(['Ⓐ','Ⓑ','Ⓒ','Ⓓ','Ⓔ','Ⓕ','Ⓖ','Ⓗ','Ⓘ','Ⓙ','⓪','①','②','③','④','⑤','⑥','⑦','⑧','⑨']))},
+ {name:'Symboles',items:Gs(['✓','✗','★','☆','♥','⚠','!','?','!!','?!','○','□','△','◇']).concat(S(['eye','ear','hand','lunettes']))}];
+var STAMPS=[]; COLL.forEach(function(c){ c.items.forEach(function(s){ STAMPS.push(s); }); });
+STAMPS.push(['✓','g'],['’','g'],['↑','g'],['↓','g'],['○','g'],['cresc.','dyn'],['dim.','dyn']); // anciens tampons (v2/v3)
+var FONT={dyn:'font-family="Georgia,Times New Roman,serif" font-style="italic" font-weight="700"',it:'font-family="Georgia,Times New Roman,serif" font-style="italic"',serif:'font-family="Georgia,Times New Roman,serif" font-weight="700"',
+ g:'font-family="system-ui,-apple-system,sans-serif" font-weight="700"',r:'font-family="system-ui,-apple-system,sans-serif"'};
+// dessin d'un tampon centré en (x, y), hauteur de référence fs (px), couleur c
+function stampMarkup(g0,k,x,y,fs,c,attr){ attr=attr||'';
+ if(k==='svg'&&SV[g0]){ var s=fs/15; return '<g '+attr+' transform="translate('+(x-12*s).toFixed(1)+' '+(y-12*s).toFixed(1)+') scale('+s.toFixed(3)+')" style="color:'+c+'">'+SV[g0]+'</g>'; }
+ if(k==='ts'){ var t=String(g0).split('/'); return '<g '+attr+' fill="'+c+'" '+FONT.serif+' text-anchor="middle" font-size="'+(fs*0.62).toFixed(1)+'"><text x="'+x.toFixed(1)+'" y="'+(y-fs*0.04).toFixed(1)+'">'+esc(t[0])+'</text><text x="'+x.toFixed(1)+'" y="'+(y+fs*0.5).toFixed(1)+'">'+esc(t[1]||'')+'</text></g>'; }
+ return '<text '+attr+' x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" font-size="'+fs.toFixed(1)+'" fill="'+c+'" text-anchor="middle" dominant-baseline="central" '+(FONT[k]||FONT.g)+'>'+esc(g0)+'</text>'; }
+function stampPreview(s,c){ var big=s[1]==='svg'||s[1]==='ts'?30:(String(s[0]).length>3?15:String(s[0]).length>2?19:24); return '<svg width="44" height="34" viewBox="0 0 44 34">'+stampMarkup(s[0],s[1],22,17,big,c)+'</svg>'; }
 var LAB={pg:'page (titre)',near:'note proche',head:'tête de note',note:'note (tête + hampe)',grp:'groupe de notes',meas:'mesure',span:'de note à note',pts:'suit la portée'};
 function esc(s){ return String(s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function uid(){ return 'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
@@ -326,9 +381,7 @@ function itemSVG(it){
  var p=placePoint(it); if(!p) return ''; var fs=it.size*p[2];
  geo[it.id]={pts:[[p[0],p[1]]],r:fs*(it.type==='text'?Math.max(0.6,String(it.text).length*0.3):0.6)};
  if(it.type==='text') return '<text data-id="'+it.id+'" x="'+p[0].toFixed(1)+'" y="'+p[1].toFixed(1)+'" font-size="'+fs.toFixed(1)+'" fill="'+it.c+'" font-family="system-ui,-apple-system,sans-serif" font-weight="700">'+esc(it.text)+'</text>';
- if(it.g==='lunettes'){ var k=fs/30; return '<g data-id="'+it.id+'" transform="translate('+(p[0]-15*k).toFixed(1)+' '+(p[1]-8*k).toFixed(1)+') scale('+k.toFixed(3)+')" fill="none" stroke="'+it.c+'" stroke-width="2" stroke-linecap="round"><circle cx="7" cy="9" r="5"/><circle cx="23" cy="9" r="5"/><path d="M12 8q3-3 6 0M2 7L1 3M28 7l1-4"/></g>'; }
- var dyn=it.k==='dyn';
- return '<text data-id="'+it.id+'" x="'+p[0].toFixed(1)+'" y="'+p[1].toFixed(1)+'" font-size="'+fs.toFixed(1)+'" fill="'+it.c+'" text-anchor="middle" dominant-baseline="central" '+(dyn?'font-family="Georgia,Times New Roman,serif" font-style="italic" font-weight="700"':'font-family="system-ui,-apple-system,sans-serif" font-weight="700"')+'>'+esc(it.g)+'</text>'; }
+ return stampMarkup(it.g,it.k,p[0],p[1],fs,it.c,'data-id="'+it.id+'"'); }
 function visibleLayers(){ var s={}; store.layers.forEach(function(l){ if(l.visible) s[l.id]=1; }); return s; }
 function draw(){
  geo={}; var h='', vis=visibleLayers(), ed=txtEd&&txtEd.edit;
@@ -359,13 +412,14 @@ function anchSVG(){ var o='', sysBox=function(m){ var Y=MAP.systems[m.y]; return
    Palette actuelle : forScore. D'autres (Piascore, Newzik, personnalisée…) pourront s'ajouter dans PALETTES. */
 var DEF_PRESETS=[{id:'p1',c:'#2b2b2b',w:0.16,op:1},{id:'p2',c:'#d7263d',w:0.24,op:1},{id:'p3',c:'#1f5fd6',w:0.24,op:1},{id:'p4',c:'#138a4a',w:0.24,op:1},
  {id:'p5',c:'#ffd400',w:1.7,op:0.4,hl:1},{id:'p6',c:'#ff5fa2',w:1.7,op:0.35,hl:1}];
-var st={mode:'read', instant:true, tool:'draw', preset:'p1', presets:DEF_PRESETS.slice(), stamp:STAMPS[0], stampS:2.8, shape:'slur', shapeW:0.18, textS:1, erS:1,
+var st={mode:'read', instant:true, tool:'draw', preset:'p1', presets:DEF_PRESETS.slice(), stamp:['f','dyn'], stampS:2.8, stampC:'#1d1d1f', coll:0, stpPos:null, shape:'slur', shapeW:0.18, textS:1, erS:1,
  ruler:false, anch:false, visible:true, palette:'forscore', barY:null, top:false};
-try{ var pref=JSON.parse(localStorage.getItem('ssAnn3:prefs')||'{}'); ['preset','presets','stampS','shape','shapeW','textS','erS','top','instant','tool','palette','barY'].forEach(function(k){ if(pref[k]!=null) st[k]=pref[k]; });
+try{ var pref=JSON.parse(localStorage.getItem('ssAnn3:prefs')||'{}'); ['preset','presets','stampS','stampC','coll','stpPos','shape','shapeW','textS','erS','top','instant','tool','palette','barY'].forEach(function(k){ if(pref[k]!=null) st[k]=pref[k]; });
  if(pref.stampG){ var sg=STAMPS.filter(function(s){ return s[0]===pref.stampG; })[0]; if(sg) st.stamp=sg; } }catch(e){}
+if(!COLL[st.coll]) st.coll=0;
 if(st.tool==='pen'||st.tool==='hl') st.tool='draw';
 if(!st.presets||!st.presets.length) st.presets=DEF_PRESETS.slice();
-function savePrefs(){ try{ localStorage.setItem('ssAnn3:prefs',JSON.stringify({preset:st.preset,presets:st.presets,stampS:st.stampS,stampG:st.stamp[0],shape:st.shape,shapeW:st.shapeW,textS:st.textS,erS:st.erS,top:!!st.top,instant:!!st.instant,tool:st.tool,palette:st.palette,barY:st.barY})); }catch(e){} }
+function savePrefs(){ try{ localStorage.setItem('ssAnn3:prefs',JSON.stringify({preset:st.preset,presets:st.presets,stampS:st.stampS,stampC:st.stampC,coll:st.coll,stpPos:st.stpPos,stampG:st.stamp[0],shape:st.shape,shapeW:st.shapeW,textS:st.textS,erS:st.erS,top:!!st.top,instant:!!st.instant,tool:st.tool,palette:st.palette,barY:st.barY})); }catch(e){} }
 function curPreset(){ return st.presets.filter(function(p){ return p.id===st.preset; })[0]||st.presets[0]; }
 function inkColor(){ return curPreset().c; } // couleur des symboles, formes et textes : celle du préréglage choisi
 var SHAPES=[['line','Trait'],['arrow','Flèche'],['slur','Liaison'],['cresc','Crescendo'],['decresc','Decrescendo'],['rect','Rectangle'],['ellipse','Ovale']];
@@ -377,9 +431,21 @@ css.textContent='#ssa3{position:fixed;left:50%;transform:translateX(-50%);bottom
 '#ssa3 button[aria-pressed=true]{background:#2f6fed}#ssa3 button:disabled{opacity:.35}#ssa3 .sep{width:1px;height:24px;background:rgba(255,255,255,.2);margin:0 2px;flex:none}'+
 '#ssa3 .info{font-size:12px;opacity:.8;padding:0 4px}#ssa3 .sgap{flex:1}'+
 '#ssa3 svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}'+
-'#ssa3.wide{flex-direction:column;align-items:stretch;gap:3px;padding:4px 8px 6px}#ssa3 .srow{display:flex;align-items:center;gap:3px;margin:0;padding:0;min-height:0;height:auto}'+
+'#ssa3.wide{flex-direction:column;align-items:stretch;gap:2px;padding:3px 10px 4px;left:0;right:0;top:0;bottom:auto;transform:none;max-width:none;border-radius:0;background:rgba(84,87,79,.97);box-shadow:0 2px 10px rgba(0,0,0,.3)}'+
+'#ssa3.wide button{color:#62b9ec}#ssa3.wide button[aria-pressed=true]{background:rgba(255,255,255,.2)}#ssa3.wide .sep{background:rgba(255,255,255,.25);height:30px}#ssa3.wide .srow:first-child{border-bottom:1px solid rgba(255,255,255,.12);padding-bottom:2px}'+
+'#ssa3 button.ttl{color:#fff!important;font-weight:600;font-size:15px;max-width:52vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ssa3.wide button.ok,#ssa3.wide button.ko{background:transparent}#ssa3.wide button.ok svg.i,#ssa3.wide button.ko svg.i{width:26px;height:26px;stroke-width:2.4}'+
+'#ssa3 .stb{display:inline-flex;align-items:center;justify-content:center;width:40px;height:30px;color:#fff}#ssa3 .stb svg{width:40px;height:30px}#ssa3.wide .stb{color:#111;background:#d9d9d9;border-radius:6px}'+
+'.ssa3stp{width:min(340px,calc(100vw - 12px));padding:0;background:#ececec;overflow:hidden;border-radius:14px}.ssa3stp .sh{background:#55574f;color:#fff;padding:4px 6px 6px;cursor:move;touch-action:none}.ssa3stp .grab{width:46px;height:5px;border-radius:3px;background:rgba(255,255,255,.55);margin:2px auto 4px}'+
+'.ssa3stp .sh button{background:transparent;border:0;color:#fff;margin:0}.ssa3stp .sh .ttl{font-weight:600;font-size:16px}.ssa3stp .sh .x{background:rgba(255,255,255,.18);border-radius:50%;min-width:34px;min-height:34px}'+
+'.ssa3stp .clist{background:#55574f;padding:4px 8px 8px}.ssa3stp .clist button{display:block;width:100%;text-align:left;background:rgba(255,255,255,.08);color:#fff;border:0;margin:3px 0}.ssa3stp .clist button.on{background:#2f6fed}'+
+'.ssa3stp .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;padding:6px;max-height:min(44vh,430px);overflow:auto;touch-action:pan-y}.ssa3stp .grid button{border:0;background:transparent;margin:0;min-height:44px;min-width:0;padding:2px;border-radius:8px}.ssa3stp .grid button.on{background:#cdcdcd}'+
+'.ssa3stp .dots{display:flex;justify-content:center;gap:8px;padding:4px 0 6px}.ssa3stp .dots button{width:9px;height:9px;min-width:9px;min-height:9px;border-radius:50%;padding:0;margin:0;border:0;background:#b9b9b9}.ssa3stp .dots button.on{background:#333}'+
+'.ssa3stp .foot{background:#55574f;color:#fff;display:flex;align-items:center;gap:8px;padding:8px 12px}.ssa3stp .foot input{width:120px;flex:none}.ssa3stp .val{min-width:24px;color:#62b9ec;font-weight:600}.ssa3stp .cw{width:32px;height:32px;min-width:32px;min-height:32px;border-radius:50%;border:3px solid #fff;margin:0;box-shadow:0 0 0 2px #e35bb2}'+
+'.ssa3stp .sws{flex-wrap:wrap;gap:5px;padding:8px 10px;background:#55574f}'+
+'#ssa3.wide .pre{min-width:40px}#ssa3.wide .pre[aria-pressed=true]{background:transparent;box-shadow:none}#ssa3 .pre[aria-pressed=true] svg circle.bg{stroke:#62b9ec;stroke-width:3}'+
+'#ssa3 .srow{display:flex;align-items:center;gap:3px;margin:0;padding:0;min-height:0;height:auto}'+
 '#ssa3 .grip{cursor:ns-resize;opacity:.55;min-width:30px;touch-action:none}#ssa3 .strip{display:flex;gap:3px;overflow-x:auto;max-width:330px;scrollbar-width:none;flex:1 1 auto;min-width:0}#ssa3 .strip::-webkit-scrollbar{display:none}'+
-'#ssa3 .pre{min-width:40px;padding:0}#ssa3 .pre[aria-pressed=true]{background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 2px #fff}'+
+'#ssa3 .pre{min-width:40px;padding:0}#ssa3.compact .pre[aria-pressed=true]{background:rgba(255,255,255,.22)}'+
 '#ssa3 .bf,#ssa3 .bs{display:flex;gap:3px;align-items:center}#ssa3 .bf{flex:none;padding-right:4px;margin-right:2px;border-right:1px solid rgba(255,255,255,.2)}'+
 '#ssa3 div.bs{flex:1;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;min-width:0}#ssa3 div.bs::-webkit-scrollbar{display:none}#ssa3 .bs .strip{max-width:none;overflow:visible;flex:none}'+
 '#ssa3 button.ok{background:#1f8a4c}#ssa3 button.ko{background:rgba(255,255,255,.12)}'+
@@ -413,16 +479,15 @@ var I={nav:'<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0-6.5v-1a1.5 1.5 0 0 1 3 0V1
  clear:'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', plus:'<path d="M12 5v14M5 12h14"/>', up:'<path d="M6 15l6-6 6 6"/>', down:'<path d="M6 9l6 6 6-6"/>',
  grip:'<path d="M5 9h14M5 12h14M5 15h14"/>'};
 function ico(n){ return '<svg class="i" viewBox="0 0 24 24">'+I[n]+'</svg>'; }
-function presetSVG(p){ var c=p.c, op=p.op;
- if(p.hl) return '<svg width="30" height="22" viewBox="0 0 30 22"><rect x="3" y="7" width="24" height="9" rx="3" fill="'+c+'" fill-opacity="'+Math.max(.45,op)+'" stroke="rgba(255,255,255,.5)"/></svg>';
- var r=Math.max(2,Math.min(8,p.w*22)); return '<svg width="30" height="22" viewBox="0 0 30 22"><circle cx="15" cy="11" r="9" fill="none" stroke="rgba(255,255,255,.35)"/><circle cx="15" cy="11" r="'+r.toFixed(1)+'" fill="'+c+'" fill-opacity="'+op+'"/></svg>'; }
+function presetSVG(p){ var c=p.c, op=p.op, w=p.hl?Math.max(7,Math.min(11,p.w*5)):Math.max(1.2,Math.min(7,p.w*16));
+ return '<svg width="34" height="34" viewBox="0 0 34 34"><circle class="bg" cx="17" cy="17" r="15" fill="#dcdcdc" stroke="rgba(0,0,0,.15)"/><line x1="9" y1="25" x2="25" y2="9" stroke="'+c+'" stroke-opacity="'+(p.hl?Math.max(.55,op):op)+'" stroke-width="'+w.toFixed(1)+'" stroke-linecap="round"/></svg>'; }
 
 var CTL={}, LONG={undo:'redo',eraser:'clear'}; // sur téléphone, un appui long sur Annuler = Rétablir, sur la Gomme = Effacer la page (comme forScore)
 var CTL_DEF={
  done:{ico:'ok',tip:'Terminer : enregistrer et revenir à la lecture (Échap)',cls:'ok',fn:function(){ exitAnn(true); }},
  cancel:{ico:'close',tip:'Abandonner les modifications de cette séance',cls:'ko',fn:function(){ cancelAnn(); }},
  prev:{ico:'up',tip:'Écran précédent',fn:function(){ pageBy(-1); }}, next:{ico:'down',tip:'Écran suivant',fn:function(){ pageBy(1); }},
- stamp:{html:function(){ return '<span id="ssa3st" style="font:italic 700 17px Georgia,serif;min-width:20px">mf</span>'; },tip:'Symboles (Y) — touchez à nouveau pour choisir',fn:function(b){ toolBtn('stamp',b,pops.stamp,renderStamps); }},
+ stamp:{html:function(){ return '<span id="ssa3st" class="stb"></span>'; },tip:'Tampons (Y)',fn:function(){ if(st.tool==='stamp'&&st.mode==='ann'&&pops.stamp.classList.contains('on')){ pops.stamp.classList.remove('on'); return; } setTool('stamp'); openStampPanel(); }},
  shape:{html:function(){ return '<svg class="i" id="ssa3sh" viewBox="0 0 24 24">'+SHI[st.shape]+'</svg>'; },tip:'Formes (F) — touchez à nouveau pour choisir',fn:function(b){ toolBtn('shape',b,pops.shape,renderShapes); }},
  presets:{strip:true}, addPreset:{ico:'plus',tip:'Nouveau préréglage',fn:function(b){ addPreset(b); }},
  ruler:{ico:'ruler',tip:'Règle (R) : tracer droit le long de son bord. La tourner : deux doigts, ou sur Mac molette / deux doigts sur le pavé tactile, Option + glisser, double-clic = +45°',fn:function(){ toggleRuler(); }},
@@ -434,10 +499,12 @@ var CTL_DEF={
  anch:{ico:'anch',tip:'Ancrages : montrer à quoi chaque annotation est accrochée (A)',fn:function(){ st.anch=!st.anch; draw(); }},
  layers:{html:function(){ return ico('layers')+'<span id="ssa3ln" style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>'; },tip:'Calques',fn:function(b){ if(pops.layers.classList.contains('on')){ closePops(); return; } renderLayers(); openPop(pops.layers,b); }},
  more:{ico:'more',tip:'Plus : masquer, exporter, importer, analyser à nouveau',fn:function(b){ if(pops.more.classList.contains('on')){ closePops(); return; } openPop(pops.more,b); }},
- grip:{ico:'grip',tip:'Faire glisser pour déplacer la palette',cls:'grip',grip:true}, info:{info:true}};
+ grip:{ico:'grip',tip:'Faire glisser pour déplacer la palette',cls:'grip',grip:true}, info:{info:true},
+ title:{html:function(){ return '<span id="ssa3tt"></span>'; },tip:'Calques',cls:'ttl',fn:function(b){ if(pops.layers.classList.contains('on')){ closePops(); return; } renderLayers(); openPop(pops.layers,b); }}};
+function docTitle(){ return (document.title||'Partition').replace(/\s*[|·–-]\s*Soundslice\s*$/i,'').trim(); }
 var PALETTES={
  forscore:{name:'forScore',
-  wide:[['grip','cancel','gap','info','prev','next','gap','done','grip'],['stamp','shape','sep','presets','addPreset'],['ruler','select','text','eraser','clear','gap','anch','more'],['undo','redo','gap','layers']],
+  wide:[['grip','cancel','gap','title','info','gap','prev','next','done','more'],['stamp','shape','sep','presets','addPreset','sep','ruler','select','text','eraser','clear','sep','undo','redo','sep','layers','anch']],
   compact:{fixed:['done','cancel'],scroll:['stamp','shape','presets','addPreset','sep','ruler','select','text','eraser','sep','undo','layers','anch','more','prev','next','info']}}};
 function mk(id,parent,compact){
  if(id==='gap'||id==='sep'){ var s=document.createElement('span'); s.className=id==='gap'?'sgap':'sep'; parent.appendChild(s); return; }
@@ -459,6 +526,7 @@ function buildBar(){ var P0=PALETTES[st.palette]||PALETTES.forscore, compact=com
  else P0.wide.forEach(function(r){ var row=document.createElement('div'); row.className='srow'; bar.appendChild(row); r.forEach(function(id){ mk(id,row,false); }); });
  placeBar(); syncBar(); }
 function placeBar(){ var compact=compactMQ.matches; bar.style.top=''; bar.style.bottom='';
+ if(!compact&&st.barY==null){ bar.style.top='0px'; bar.style.bottom='auto'; }
  if(!compact&&st.barY!=null){ bar.style.top=Math.max(6,Math.min(innerHeight-bar.offsetHeight-6,st.barY*innerHeight))+'px'; bar.style.bottom='auto'; } }
 function gripify(b){ var y0=null, t0=0;
  b.addEventListener('pointerdown',function(e){ e.preventDefault(); e.stopPropagation(); y0=e.clientY; t0=bar.getBoundingClientRect().top; try{ b.setPointerCapture(e.pointerId); }catch(_){} });
@@ -523,8 +591,8 @@ function importData(d){ if(!d||!d.items){ toast('Ce fichier ne contient pas d\'a
  d.items.forEach(function(it){ if(ids[it.id]) return; if(!have[it.layer]) it.layer=store.active; store.items.push(it); n++; });
  save(); draw(); closePops(); toast(n+' annotation'+(n>1?'s':'')+' importée'+(n>1?'s':'')+'.'); }
 function openPop(p,anchorEl){ closePops(); p.classList.add('on'); var r=anchorEl.getBoundingClientRect(), w=p.offsetWidth, h=p.offsetHeight;
- p.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px'; p.style.top=(st.top?Math.min(innerHeight-h-8,r.bottom+8):Math.max(8,r.top-h-8))+'px'; }
-function closePops(){ Object.keys(pops).forEach(function(k){ if(k!=='text'&&k!=='sel') pops[k].classList.remove('on'); }); }
+ p.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px'; p.style.top=((r.top+r.bottom)/2<innerHeight/2?Math.min(innerHeight-h-8,r.bottom+8):Math.max(8,r.top-h-8))+'px'; }
+function closePops(){ Object.keys(pops).forEach(function(k){ if(k!=='text'&&k!=='sel'&&k!=='stamp') pops[k].classList.remove('on'); }); }
 document.addEventListener('pointerdown',function(e){ if(!e.target.closest('.ssa3pop')&&!e.target.closest('#ssa3')) closePops(); },true);
 function renderLayers(){
  var cnt=function(id){ return store.items.filter(function(i){ return i.layer===id; }).length; };
@@ -547,15 +615,11 @@ pops.layers.addEventListener('change',function(e){ if(e.target.type==='text'){ v
 
 /* ---------------- panneaux d'options (toucher à nouveau un outil, comme forScore) ---------------- */
 function popTop(P){ P.style.left='50%'; P.style.transform='translateX(-50%)'; P.style.top=st.top?'calc(72px + env(safe-area-inset-top))':'calc(10px + env(safe-area-inset-top))'; P.classList.add('on'); }
-function renderStamps(){ pops.stamp.innerHTML='<h3>Symboles</h3><div>'+STAMPS.map(function(s,i){ return '<button data-i="'+i+'" class="'+(s[1]==='dyn'?'dyn':'')+(s===st.stamp?' on':'')+'" title="'+(s[0]==='lunettes'?'Lunettes (attention)':esc(s[0]))+'">'+(s[0]==='lunettes'?'<svg width="30" height="16" viewBox="0 0 30 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="9" r="5"/><circle cx="23" cy="9" r="5"/><path d="M12 8q3-3 6 0M2 7L1 3M28 7l1-4"/></svg>':esc(s[0]))+'</button>'; }).join('')+'</div>'+
- '<div class="row"><label>Taille</label><input type="range" min="12" max="60" data-k="stampS" value="'+Math.round(st.stampS*10)+'"></div><p class="small">Touchez la partition pour poser le symbole (couleur du préréglage choisi). Pour le déplacer, faites-le glisser avec cet outil.</p>'; }
 function renderShapes(){ pops.shape.innerHTML='<h3>Formes</h3><div>'+SHAPES.map(function(s){ return '<button data-s="'+s[0]+'" class="'+(s[0]===st.shape?'on':'')+'" title="'+s[1]+'"><svg class="i" viewBox="0 0 24 24">'+SHI[s[0]]+'</svg></button>'; }).join('')+'</div>'+
  '<div class="row"><label>Épaisseur</label><input type="range" min="5" max="60" data-k="shapeW" value="'+Math.round(st.shapeW*100)+'"></div><p class="small">Faites glisser du début à la fin de la forme. Une liaison tracée de gauche à droite se courbe vers le haut, de droite à gauche vers le bas.</p>'; }
 function renderTextOpt(){ pops.textopt.innerHTML='<h3>Texte</h3><div class="row"><label>Taille</label>'+['Petit','Moyen','Grand'].map(function(n,i){ return '<button data-t="'+i+'" class="'+(st.textS===i?'on':'')+'">'+n+'</button>'; }).join('')+'</div><p class="small">Touchez la partition pour écrire. Touchez un texte pour le modifier, faites-le glisser pour le déplacer.</p>'; }
 function renderEraser(){ pops.eraser.innerHTML='<h3>Gomme</h3><div class="row"><label>Taille</label>'+['Fine','Moyenne','Grande'].map(function(n,i){ return '<button data-e="'+i+'" class="'+(st.erS===i?'on':'')+'">'+n+'</button>'; }).join('')+'</div><div class="row"><button data-a="clear" style="flex:1">Effacer tout le calque actif</button></div>'; }
 pops.shape=mkPop('ssa3shapes'); pops.preset=mkPop('ssa3preset'); pops.textopt=mkPop('ssa3textopt'); pops.eraser=mkPop('ssa3eraser'); pops.sel=mkPop('ssa3sel');
-pops.stamp.addEventListener('click',function(e){ var b=e.target.closest('button[data-i]'); if(!b) return; st.stamp=STAMPS[+b.dataset.i]; savePrefs(); setTool('stamp'); closePops(); });
-pops.stamp.addEventListener('input',function(e){ if(e.target.dataset.k==='stampS'){ st.stampS=e.target.value/10; savePrefs(); } });
 pops.shape.addEventListener('click',function(e){ var b=e.target.closest('button[data-s]'); if(!b) return; st.shape=b.dataset.s; savePrefs(); setTool('shape'); closePops(); });
 pops.shape.addEventListener('input',function(e){ if(e.target.dataset.k==='shapeW'){ st.shapeW=e.target.value/100; savePrefs(); } });
 pops.textopt.addEventListener('click',function(e){ var b=e.target.closest('button[data-t]'); if(!b) return; st.textS=+b.dataset.t; savePrefs(); renderTextOpt(); });
@@ -572,6 +636,28 @@ pops.preset.addEventListener('click',function(e){ var b=e.target.closest('button
 pops.preset.addEventListener('input',function(e){ var p=curPreset(), t=e.target;
  if(t.type==='color'){ p.c=t.value; presetChanged(); return; }
  if(t.dataset.k==='w') p.w=sToW(+t.value); if(t.dataset.k==='op') p.op=+t.value/100; presetChanged(); });
+function openStampPanel(){ renderStampPanel(); var P=pops.stamp; P.classList.add('on');
+ var bb=bar.getBoundingClientRect(), x=st.stpPos?st.stpPos[0]*innerWidth:12, y=st.stpPos?st.stpPos[1]*innerHeight:(bar.style.display!=='none'&&bb.top<innerHeight/2?bb.bottom+6:12);
+ P.style.transform=''; P.style.left=Math.max(4,Math.min(innerWidth-P.offsetWidth-4,x))+'px'; P.style.top=Math.max(4,Math.min(innerHeight-P.offsetHeight-4,y))+'px'; }
+function renderStampPanel(){ var C=COLL[st.coll], P=pops.stamp; P.className='ssa3pop ssa3stp'+(P.classList.contains('on')?' on':'');
+ P.innerHTML='<div class="sh"><div class="grab"></div><div class="row"><span style="width:40px"></span><button data-a="coll" class="ttl" title="Choisir une collection">'+esc(C.name)+' ▾</button><span style="flex:1"></span><button data-a="x" class="x" title="Fermer">✕</button></div></div>'+
+  '<div class="clist" style="display:none">'+COLL.map(function(c,i){ return '<button data-c="'+i+'" class="'+(i===st.coll?'on':'')+'">'+esc(c.name)+'</button>'; }).join('')+'</div>'+
+  '<div class="grid">'+C.items.map(function(s,i){ var on=s[0]===st.stamp[0]&&s[1]===st.stamp[1]; return '<button data-i="'+i+'" class="'+(on?'on':'')+'" title="'+esc(SVL[s[0]]||s[0])+'">'+stampPreview(s,'#111')+'</button>'; }).join('')+'</div>'+
+  '<div class="dots">'+COLL.map(function(c,i){ return '<button data-c="'+i+'" title="'+esc(c.name)+'" class="'+(i===st.coll?'on':'')+'"></button>'; }).join('')+'</div>'+
+  '<div class="foot"><input type="range" min="12" max="60" data-k="stampS" value="'+Math.round(st.stampS*10)+'" title="Taille"><span class="val">'+Math.round(st.stampS*10)+'</span><span style="flex:1"></span><button data-a="col" class="cw" title="Couleur" style="background:'+st.stampC+'"></button></div>'+
+  '<div class="sws" style="display:none">'+PCOL.map(function(c){ return '<button class="sw'+(c===st.stampC?' on':'')+'" data-sc="'+c+'" style="background:'+c+'"></button>'; }).join('')+'</div>'; }
+pops.stamp.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var P=pops.stamp;
+ if(b.dataset.i!=null){ st.stamp=COLL[st.coll].items[+b.dataset.i]; if(st.tool!=='stamp'){ st.tool='stamp'; } savePrefs(); [].forEach.call(P.querySelectorAll('.grid button'),function(x){ x.classList.toggle('on',x===b); }); syncBar(); return; }
+ if(b.dataset.c!=null){ st.coll=+b.dataset.c; savePrefs(); renderStampPanel(); return; }
+ if(b.dataset.sc){ st.stampC=b.dataset.sc; savePrefs(); renderStampPanel(); return; }
+ var a=b.dataset.a; if(a==='x'){ P.classList.remove('on'); return; }
+ if(a==='coll'){ var l=P.querySelector('.clist'); l.style.display=l.style.display==='none'?'block':'none'; return; }
+ if(a==='col'){ var w=P.querySelector('.sws'); w.style.display=w.style.display==='none'?'flex':'none'; } });
+pops.stamp.addEventListener('input',function(e){ if(e.target.dataset.k==='stampS'){ st.stampS=e.target.value/10; var v=pops.stamp.querySelector('.val'); if(v) v.textContent=e.target.value; savePrefs(); } });
+(function(){ var P=pops.stamp, d=null; // déplacer le panneau par son en-tête
+ P.addEventListener('pointerdown',function(e){ if(!e.target.closest('.sh')||e.target.closest('button')) return; e.preventDefault(); var r=P.getBoundingClientRect(); d=[e.clientX-r.left,e.clientY-r.top]; try{ P.setPointerCapture(e.pointerId); }catch(_){} });
+ P.addEventListener('pointermove',function(e){ if(!d) return; P.style.left=Math.max(0,Math.min(innerWidth-60,e.clientX-d[0]))+'px'; P.style.top=Math.max(0,Math.min(innerHeight-40,e.clientY-d[1]))+'px'; });
+ ['pointerup','pointercancel'].forEach(function(t){ P.addEventListener(t,function(){ if(!d) return; d=null; st.stpPos=[parseFloat(P.style.left)/innerWidth,parseFloat(P.style.top)/innerHeight]; savePrefs(); }); }); })();
 function clearLayer(){ var L=store.layers.filter(function(l){ return l.id===store.active; })[0]; var n=store.items.filter(function(i){ return i.layer===store.active; }).length; if(!n){ toast('Le calque actif est déjà vide.'); return; }
  if(!confirm('Effacer les '+n+' annotation'+(n>1?'s':'')+' du calque « '+(L?L.name:'')+' » ? (Annuler permet de revenir en arrière.)')) return;
  push(); store.items=store.items.filter(function(i){ return i.layer!==store.active; }); sel=[]; save(); draw(); }
@@ -656,7 +742,7 @@ function startTool(e){
    cur={id:e.pointerId,objmv:hid,p0:p,dx:0,dy:0,gm:gm2,it:hit0}; return; }
   var a=placeAt(p[0],p[1]); if(!a) return;
   if(st.tool==='text'){ openText(a); return; }
-  push(); store.items.push(Object.assign({id:uid(),t:Date.now(),layer:store.active,type:'stamp',g:st.stamp[0],k:st.stamp[1],size:st.stampS,c:inkColor()},a)); save(); draw(); return; }
+  push(); store.items.push(Object.assign({id:uid(),t:Date.now(),layer:store.active,type:'stamp',g:st.stamp[0],k:st.stamp[1],size:st.stampS,c:st.stampC},a)); save(); draw(); return; }
  if(st.tool==='shape'){ var sp0=spAt(p[1]), c0=inkColor(); cur={id:e.pointerId,shape:st.shape,a:p,b:p,sp:sp0,c:c0,el:strokeEl(c0,Math.max(0.6,st.shapeW*sp0),1,0)}; return; }
  // crayon / surligneur : préréglage choisi
  var pr0=curPreset(), sp=spAt(p[1]), prs=(e.pointerType==='pen'&&e.pressure>0)?(0.55+e.pressure*0.9):1, R=rulerSnap(e.clientX,e.clientY);
@@ -687,7 +773,7 @@ function endTool(){
   if(classify(P2,it2)){ push(); store.items.push(it2); save(); } }
  draw(); }
 
-function setTool(t){ if(t==='nav'){ exitAnn(true); return; } if(t!=='select'&&sel.length){ clearSel(); draw(); } st.tool=t; savePrefs(); if(st.mode!=='ann') enterAnn(false);
+function setTool(t){ if(t==='nav'){ exitAnn(true); return; } if(t!=='stamp') pops.stamp.classList.remove('on'); if(t!=='select'&&sel.length){ clearSel(); draw(); } st.tool=t; savePrefs(); if(st.mode!=='ann') enterAnn(false);
  if(!st.visible){ st.visible=true; box.style.display=''; } closePops(); syncBar(); }
 var sess=null, autoT=null;
 function enterAnn(auto){ if(st.hidden) return; if(st.mode==='ann'){ if(!auto) st.auto=false; return; }
@@ -695,7 +781,7 @@ function enterAnn(auto){ if(st.hidden) return; if(st.mode==='ann'){ if(!auto) st
  bar.style.display=''; mini.style.display='none'; nl.style.cursor='crosshair'; placeBar(); showRuler(); syncBar(); if(!auto) toast('Mode annotation : un doigt dessine, deux doigts agrandissent. ✓ pour terminer.',2500); }
 function exitAnn(keep){ if(st.mode!=='ann') return; clearTimeout(autoT); cancelCur(); if(txtEd){ if(keep) commitText(); else closeText(); } if(!keep&&sess) restoreSnap(sess);
  sess=null; undoS=[]; redoS=[]; st.mode='read'; st.auto=false; Object.keys(P).forEach(function(k){ delete P[k]; }); gest=null; pan=null; pend=null;
- setZ(1,0,0); clearSel(); showRuler(); draw(); nl.style.cursor=''; bar.style.display='none'; mini.style.display=st.hidden?'none':'flex'; closePops(); syncBar(); }
+ setZ(1,0,0); clearSel(); pops.stamp.classList.remove('on'); showRuler(); draw(); nl.style.cursor=''; bar.style.display='none'; mini.style.display=st.hidden?'none':'flex'; closePops(); syncBar(); }
 function cancelAnn(){ if(sess&&snap()!==sess&&!confirm('Abandonner les annotations ajoutées ou modifiées pendant cette séance ?')) return; exitAnn(false); }
 function syncBar(){ if(!CTL) return;
  var pr=function(id,on){ (CTL[id]||[]).forEach(function(b){ b.setAttribute('aria-pressed',!!on); }); };
@@ -703,7 +789,8 @@ function syncBar(){ if(!CTL) return;
  if(CTL.presets) [].forEach.call(CTL.presets.children,function(b){ b.setAttribute('aria-pressed',st.tool==='draw'&&b.dataset.id===st.preset); });
  (CTL.undo||[]).forEach(function(b){ b.disabled=!undoS.length; }); (CTL.redo||[]).forEach(function(b){ b.disabled=!redoS.length; });
  var L=store.layers.filter(function(l){ return l.id===store.active; })[0], ln=document.getElementById('ssa3ln'); if(ln) ln.textContent=L?L.name:'Calques';
- var se=document.getElementById('ssa3st'); if(se) se.textContent=st.stamp[0]==='lunettes'?'oo':st.stamp[0];
+ var se=document.getElementById('ssa3st'); if(se) se.innerHTML=stampPreview(st.stamp,'currentColor');
+ var tt=document.getElementById('ssa3tt'); if(tt) tt.textContent=docTitle()+' ('+(L?L.name:'')+')';
  var sh=document.getElementById('ssa3sh'); if(sh) sh.innerHTML=SHI[st.shape];
  if(CTL.info) CTL.info.textContent=scanning?'Recalage…':(MAP?'':'Analyse…');
  var s=document.getElementById('ssa3stats'); if(s&&MAP) s.textContent=MAP.ms.length+' mesures sur '+MAP.systems.length+' lignes'+(MAP.stats?' · relevé en '+(MAP.stats.t/1000).toFixed(1)+' s':' · mise en page mémorisée')+' · version '+BUILD; }
@@ -881,7 +968,7 @@ document.addEventListener('keydown',function(e){ if(!api||api.dead||st.hidden) r
  if(st.mode==='ann'&&(e.metaKey||e.ctrlKey)&&k==='z'){ e.preventDefault(); e.stopPropagation(); if(e.shiftKey) doRedo(); else doUndo(); return; }
  if(e.metaKey||e.ctrlKey||e.altKey) return;
  var map={e:'eraser',t:'text',y:'stamp',f:'shape',l:'select'};
- if(map[k]){ setTool(map[k]); e.stopPropagation(); }
+ if(map[k]){ setTool(map[k]); if(map[k]==='stamp') openStampPanel(); e.stopPropagation(); }
  else if(k==='p'||k==='s'){ var hlw=k==='s', pp=st.presets.filter(function(q){ return !!q.hl===hlw; }); if(pp.length){ var cp=curPreset(); st.preset=(!!cp.hl===hlw?cp:pp[0]).id; } setTool('draw'); e.stopPropagation(); }
  else if(k==='r'){ toggleRuler(); e.stopPropagation(); }
  else if(k==='a'&&st.mode==='ann'){ st.anch=!st.anch; draw(); e.stopPropagation(); }
