@@ -425,7 +425,7 @@ var CTL_DEF={
  stamp:{html:function(){ return '<span id="ssa3st" style="font:italic 700 17px Georgia,serif;min-width:20px">mf</span>'; },tip:'Symboles (Y) — touchez à nouveau pour choisir',fn:function(b){ toolBtn('stamp',b,pops.stamp,renderStamps); }},
  shape:{html:function(){ return '<svg class="i" id="ssa3sh" viewBox="0 0 24 24">'+SHI[st.shape]+'</svg>'; },tip:'Formes (F) — touchez à nouveau pour choisir',fn:function(b){ toolBtn('shape',b,pops.shape,renderShapes); }},
  presets:{strip:true}, addPreset:{ico:'plus',tip:'Nouveau préréglage',fn:function(b){ addPreset(b); }},
- ruler:{ico:'ruler',tip:'Règle (R) : tracer droit le long de son bord',fn:function(){ toggleRuler(); }},
+ ruler:{ico:'ruler',tip:'Règle (R) : tracer droit le long de son bord. La tourner : deux doigts, ou sur Mac molette / deux doigts sur le pavé tactile, Option + glisser, double-clic = +45°',fn:function(){ toggleRuler(); }},
  select:{ico:'lasso',tip:'Sélection (L) : entourer pour déplacer, dupliquer, supprimer',fn:function(b){ toolBtn('select',b,null); }},
  text:{ico:'text',tip:'Texte (T) — touchez à nouveau pour la taille',fn:function(b){ toolBtn('text',b,pops.textopt,renderTextOpt); }},
  eraser:{ico:'eraser',tip:'Gomme (E) — touchez à nouveau pour la taille',fn:function(b){ toolBtn('eraser',b,pops.eraser,renderEraser); }},
@@ -577,20 +577,26 @@ function clearLayer(){ var L=store.layers.filter(function(l){ return l.id===stor
  push(); store.items=store.items.filter(function(i){ return i.layer!==store.active; }); sel=[]; save(); draw(); }
 
 /* ---------------- règle (comme forScore : un doigt la déplace, deux doigts la tournent ; tracer le long d'un bord donne un trait droit) ---------------- */
-var RU={x:innerWidth/2,y:innerHeight*0.42,a:0,len:Math.min(700,innerWidth*0.85)}, RP={}, rg=null;
+function rulerLen(){ return 2.2*Math.hypot(innerWidth,innerHeight); } // la règle traverse tout l'écran, quel que soit son angle
+var RU={x:innerWidth/2,y:innerHeight*0.42,a:0,len:rulerLen()}, RP={}, rg=null;
 function showRuler(){ var on=st.ruler&&st.mode==='ann'&&!st.hidden; rulerEl.style.display=on?'block':'none'; if(!on) return;
  rulerEl.style.width=RU.len+'px'; rulerEl.style.left=(RU.x-RU.len/2)+'px'; rulerEl.style.top=(RU.y-23)+'px'; rulerEl.style.transform='rotate('+RU.a+'deg)';
  var d=((Math.round(RU.a)%180)+180)%180; rulerEl.firstChild.textContent=(d>90?180-d:d)+'°'; }
-function toggleRuler(){ st.ruler=!st.ruler; if(st.ruler&&st.mode!=='ann') enterAnn(false); if(st.ruler){ RU.len=Math.min(700,innerWidth*0.85); if(RU.x>innerWidth||RU.y>innerHeight){ RU.x=innerWidth/2; RU.y=innerHeight*0.42; } } showRuler(); syncBar(); }
-rulerEl.addEventListener('pointerdown',function(e){ e.preventDefault(); e.stopPropagation(); RP[e.pointerId]=[e.clientX,e.clientY]; try{ rulerEl.setPointerCapture(e.pointerId); }catch(_){} startRg(); });
-rulerEl.addEventListener('pointermove',function(e){ if(!RP[e.pointerId]) return; e.preventDefault(); e.stopPropagation(); RP[e.pointerId]=[e.clientX,e.clientY]; moveRg(); });
-['pointerup','pointercancel'].forEach(function(t){ rulerEl.addEventListener(t,function(e){ if(!RP[e.pointerId]) return; delete RP[e.pointerId]; startRg(); }); });
-['touchstart','touchmove','gesturestart','gesturechange'].forEach(function(t){ rulerEl.addEventListener(t,function(e){ if(e.cancelable) e.preventDefault(); e.stopPropagation(); },{passive:false}); });
+function setAng(a){ var s45=Math.round(a/45)*45; RU.a=Math.abs(a-s45)<3?s45:a; showRuler(); }
+function toggleRuler(){ st.ruler=!st.ruler; if(st.ruler&&st.mode!=='ann') enterAnn(false); if(st.ruler){ RU.len=rulerLen(); if(RU.x>innerWidth||RU.y>innerHeight){ RU.x=innerWidth/2; RU.y=innerHeight*0.42; } } showRuler(); syncBar(); }
+rulerEl.addEventListener('pointerdown',function(e){ e.preventDefault(); e.stopPropagation(); if(e.altKey){ rot={a0:RU.a,b0:Math.atan2(e.clientY-RU.y,e.clientX-RU.x)}; try{ rulerEl.setPointerCapture(e.pointerId); }catch(_){} return; } RP[e.pointerId]=[e.clientX,e.clientY]; try{ rulerEl.setPointerCapture(e.pointerId); }catch(_){} startRg(); });
+var rot=null;
+rulerEl.addEventListener('pointermove',function(e){ if(rot){ e.preventDefault(); setAng(rot.a0+(Math.atan2(e.clientY-RU.y,e.clientX-RU.x)-rot.b0)*180/Math.PI); return; } if(!RP[e.pointerId]) return; e.preventDefault(); e.stopPropagation(); RP[e.pointerId]=[e.clientX,e.clientY]; moveRg(); });
+['pointerup','pointercancel'].forEach(function(t){ rulerEl.addEventListener(t,function(e){ rot=null; if(!RP[e.pointerId]) return; delete RP[e.pointerId]; startRg(); }); });
+['touchstart','touchmove','gesturestart'].forEach(function(t){ rulerEl.addEventListener(t,function(e){ if(e.cancelable) e.preventDefault(); e.stopPropagation(); if(t==='gesturestart') rg2=RU.a; },{passive:false}); });
+var rg2=0; rulerEl.addEventListener('gesturechange',function(e){ e.preventDefault(); e.stopPropagation(); if(e.rotation!=null) setAng(rg2+e.rotation); },{passive:false}); // Safari Mac : rotation à deux doigts sur le pavé tactile
+rulerEl.addEventListener('wheel',function(e){ e.preventDefault(); e.stopPropagation(); var d=Math.abs(e.deltaY)>Math.abs(e.deltaX)?e.deltaY:e.deltaX; setAng(RU.a+Math.max(-6,Math.min(6,d*0.15))); },{passive:false}); // molette ou deux doigts sur le pavé tactile : tourner
+rulerEl.addEventListener('dblclick',function(e){ e.preventDefault(); e.stopPropagation(); setAng((Math.round(RU.a/45)+1)*45); }); // double-clic : +45°
 function startRg(){ var k=Object.keys(RP); if(!k.length){ rg=null; return; } var a=RP[k[0]], b=RP[k[1]]||null;
  rg={x0:RU.x,y0:RU.y,a0:RU.a,c0:b?[(a[0]+b[0])/2,(a[1]+b[1])/2]:a.slice(),ang0:b?Math.atan2(b[1]-a[1],b[0]-a[0]):null}; }
 function moveRg(){ if(!rg) return; var k=Object.keys(RP), a=RP[k[0]], b=RP[k[1]]||null; var c=b?[(a[0]+b[0])/2,(a[1]+b[1])/2]:a;
  RU.x=rg.x0+c[0]-rg.c0[0]; RU.y=rg.y0+c[1]-rg.c0[1];
- if(b&&rg.ang0!=null){ var ang=rg.a0+(Math.atan2(b[1]-a[1],b[0]-a[0])-rg.ang0)*180/Math.PI, s45=Math.round(ang/45)*45; RU.a=Math.abs(ang-s45)<3?s45:ang; }
+ if(b&&rg.ang0!=null){ setAng(rg.a0+(Math.atan2(b[1]-a[1],b[0]-a[0])-rg.ang0)*180/Math.PI); return; }
  showRuler(); }
 function rulerSnap(cx,cy){ if(!st.ruler||rulerEl.style.display!=='block') return null; var ar=RU.a*Math.PI/180, u=[Math.cos(ar),Math.sin(ar)], n=[-u[1],u[0]];
  for(var sg=-1;sg<=1;sg+=2){ var p0=[RU.x+n[0]*23*sg,RU.y+n[1]*23*sg], d=(cx-p0[0])*n[0]+(cy-p0[1])*n[1], al=(cx-RU.x)*u[0]+(cy-RU.y)*u[1];
@@ -888,7 +894,7 @@ var api={dead:false, version:3, build:BUILD, map:function(){ return MAP; }, scan
  toggle:function(){ if(!st.hidden){ exitAnn(true); st.hidden=true; mini.style.display='none'; box.style.display='none'; closePops(); showRuler(); } else { st.hidden=false; box.style.display=st.visible?'':'none'; mini.style.display='flex'; } }};
 window.__ssAnn3=api;
 if(['draw','eraser','text','stamp','shape','select'].indexOf(st.tool)<0) st.tool='draw';
-buildBar(); if(compactMQ.addEventListener) compactMQ.addEventListener('change',function(){ buildBar(); }); window.addEventListener('resize',function(){ placeBar(); showRuler(); });
+buildBar(); if(compactMQ.addEventListener) compactMQ.addEventListener('change',function(){ buildBar(); }); window.addEventListener('resize',function(){ placeBar(); RU.len=rulerLen(); showRuler(); });
 st.hidden=false; bar.style.display='none'; mini.style.display='flex'; place2(); syncBar();
 (function loop(){ if(!api.dead){ place(); requestAnimationFrame(loop); } })();
 })();
