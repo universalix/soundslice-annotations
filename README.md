@@ -8,6 +8,15 @@ zoom, largeur, « Adapté à l'écran », sauts de portée.
 Fonctionnement inspiré de forScore : un mode lecture et un mode annotation, un doigt
 qui dessine, deux doigts pour la loupe, Apple Pencil pour annoter directement.
 
+## Palettes
+
+La palette est décrite dans `PALETTES` (src/annot-ss3.js) : une liste de commandes
+rangées en rangées (grand écran) ou en une ligne défilante (téléphone). Les commandes
+sont définies une seule fois dans `CTL_DEF`. Palette disponible : **forScore**
+(préréglages de dessin, symboles, formes, règle, sélection, texte, gomme, effacer,
+annuler/rétablir, calques). D'autres palettes (Piascore, Newzik, personnalisée…)
+peuvent s'ajouter sans toucher aux outils.
+
 ## Installation
 
 Créez un favori et remplacez son adresse par ce code. Il ne change jamais : il charge
