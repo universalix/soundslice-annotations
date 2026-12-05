@@ -976,7 +976,7 @@ function setTool(t){ if(t==='nav'){ exitAnn(true); return; } if(t!=='stamp') pop
 var sess=null, autoT=null;
 // ---- visite guidée (premier lancement) et astuces par outil : les gestes ne se devinent pas, on les montre ----
 var TOUCH=window.matchMedia('(pointer:coarse)').matches;
-function gest(k){ var c='<circle r="7" fill="#62b9ec" fill-opacity=".85" stroke="#fff" stroke-width="2"', A=function(a,v,d){ return '<animate attributeName="'+a+'" values="'+v+'" dur="'+(d||'1.6s')+'" repeatCount="indefinite"/>'; };
+function gestSVG(k){ var c='<circle r="7" fill="#62b9ec" fill-opacity=".85" stroke="#fff" stroke-width="2"', A=function(a,v,d){ return '<animate attributeName="'+a+'" values="'+v+'" dur="'+(d||'1.6s')+'" repeatCount="indefinite"/>'; };
  var s={tap:c+' cx="60" cy="40">'+A('r','6;10;6')+A('fill-opacity','.9;.3;.9')+'</circle>',
   dtap:c+' cx="60" cy="40">'+A('r','6;10;6;10;6','1.4s')+'</circle>',
   draw:'<path d="M20 55 Q45 10 60 40 T100 25" fill="none" stroke="#d7263d" stroke-width="3" stroke-linecap="round" stroke-dasharray="120" stroke-dashoffset="120">'+A('stroke-dashoffset','120;0;0','2s')+'</path>'+c+'>'+'<animateMotion dur="2s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.75;1" calcMode="linear" path="M20 55 Q45 10 60 40 T100 25"/></circle>',
@@ -1013,7 +1013,7 @@ function startTour(){ closeTour(); closePops(); hideTip(); startTour.busy=1; if(
  var H=tourEl.firstChild, B=tourEl.lastChild;
  function show(){ var s=steps[i]; if(s.tip){ st.tips=st.tips||{}; st.tips[s.tip]=1; } var el=s.k&&tgt(s);
   if(el&&el.closest('div.bs')) el.scrollIntoView({inline:'center',block:'nearest'});
-  B.innerHTML=gest(s.g)+'<b>'+s.t+'</b><p>'+stepText(s)+'</p><div class="nav"><button data-a="skip">Passer</button><span>'+(i+1)+' / '+steps.length+'</span>'+(i?'<button data-a="prev">‹</button>':'')+'<button data-a="next" class="ok">'+(i===steps.length-1?'Terminer':'Suivant')+'</button></div>';
+  B.innerHTML=gestSVG(s.g)+'<b>'+s.t+'</b><p>'+stepText(s)+'</p><div class="nav"><button data-a="skip">Passer</button><span>'+(i+1)+' / '+steps.length+'</span>'+(i?'<button data-a="prev">‹</button>':'')+'<button data-a="next" class="ok">'+(i===steps.length-1?'Terminer':'Suivant')+'</button></div>';
   setTimeout(function(){ var r=el&&el.getBoundingClientRect(), bw=B.offsetWidth, bh=B.offsetHeight;
    if(r){ H.style.display='block'; H.style.left=(r.left-6)+'px'; H.style.top=(r.top-6)+'px'; H.style.width=(r.width+12)+'px'; H.style.height=(r.height+12)+'px'; tourEl.classList.remove('dim');
     var y=r.top>innerHeight/2?r.top-bh-16:r.bottom+16; B.style.left=Math.max(8,Math.min(innerWidth-bw-8,r.left+r.width/2-bw/2))+'px'; B.style.top=Math.max(8,Math.min(innerHeight-bh-8,y))+'px'; }
@@ -1027,7 +1027,7 @@ var tipEl=null, tipT=null;
 function hideTip(){ clearTimeout(tipT); if(tipEl){ tipEl.remove(); tipEl=null; } }
 function toolTip(id){ var s=TIPS[id==='layersN'?'layers':id]; if(!s||tourEl||st.mode!=='ann') return; st.tips=st.tips||{}; if(st.tips[s.tip]) return; st.tips[s.tip]=1; savePrefs();
  setTimeout(function(){ var el=tgt(s); if(!el) return; hideTip(); tipEl=document.createElement('div'); tipEl.className='ssa3tip';
-  tipEl.innerHTML=gest(s.g)+'<b>'+s.t+'</b><p>'+stepText(s)+'</p><div class="nav"><button data-a="tour">Visite complète</button><button data-a="ok" class="ok">Compris</button></div>'; document.body.appendChild(tipEl);
+  tipEl.innerHTML=gestSVG(s.g)+'<b>'+s.t+'</b><p>'+stepText(s)+'</p><div class="nav"><button data-a="tour">Visite complète</button><button data-a="ok" class="ok">Compris</button></div>'; document.body.appendChild(tipEl);
   var r=el.getBoundingClientRect(), bw=tipEl.offsetWidth, bh=tipEl.offsetHeight, y=r.top>innerHeight/2?r.top-bh-12:r.bottom+12;
   tipEl.style.left=Math.max(8,Math.min(innerWidth-bw-8,r.left+r.width/2-bw/2))+'px'; tipEl.style.top=Math.max(8,y)+'px';
   tipEl.addEventListener('pointerdown',function(e){ e.stopPropagation(); });
