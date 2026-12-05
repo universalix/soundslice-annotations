@@ -93,7 +93,7 @@ function stampPreview(s,c){ var big;
  else if(s[1]==='ts') big=13;
  else big=s[1]==='lu'?21:s[1]==='svg'?26:(String(s[0]).length>3?15:String(s[0]).length>2?19:24);
  return '<svg width="44" height="34" viewBox="0 0 44 34">'+stampMarkup(s[0],s[1],22,17,big,c)+'</svg>'; }
-var LAB={pg:'page (titre)',near:'note proche',head:'tête de note',note:'note (tête + hampe)',grp:'groupe de notes',meas:'mesure',span:'de note à note',pts:'suit la portée'};
+var LAB={pg:'page (titre)',near:'note proche',head:'tête de note',note:'note (tête + hampe)',grp:'groupe de notes',meas:'mesure',span:'de note à note',pts:'suit la portée',tip:'pointe sur la note',pin:'épinglé'};
 function esc(s){ return String(s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function uid(){ return 'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
 function r3(v){ return Math.round(v*1000)/1000; }
@@ -364,6 +364,11 @@ function classify(P,item){
   if(W<2.3){ item.an={k:'pt',kind:H<1.9?'head':'note',at:at,off:P.map(function(p){ return [r3((p[0]-cx)/sp), r3((p[1]-cy)/sp)]; })}; return true; }
   if(W<=16){ item.an={k:'grp',at:at,aL:anchor(x0,cy,Yc),aR:anchor(x1,cy,Yc),ex:r3(W),off:P.map(function(p){ return [r3((p[0]-x0)/(x1-x0)), r3((p[1]-cy)/sp)]; }),pts:pts}; return true; }
  }
+ // trait à cheval sur deux portées (flèche, renvoi vers une note) : bloc rigide accroché au bout posé sur une portée
+ var e0=P[0], e1=P[P.length-1], zs={}; P.forEach(function(p){ var Z=inStaff(p[1]); if(Z) zs[Z.i]=1; });
+ if(sysAt(e0[1])!==sysAt(e1[1])||Object.keys(zs).length>1){
+  var dS=function(y){ var Y=sysFor(y,y); return Y?Math.max(0,Y.top-y,y-Y.bot):1e9; }, ti=dS(e1[1])<=dS(e0[1])?-1:0, T=ti<0?e1:e0, YT=sysFor(T[1],T[1]);
+  if(YT){ var sT=YT.sp; item.an={k:'pt',kind:'tip',ti:ti,at:anchor(T[0],T[1],YT),off:P.map(function(p){ return [r3((p[0]-T[0])/sT), r3((p[1]-T[1])/sT)]; })}; return true; } }
  // trait ouvert d'un point à un autre de la même ligne : ses deux bouts suivent la musique
  var A=P[0], Bp=P[P.length-1], dx=Bp[0]-A[0], dy=Bp[1]-A[1], d2=dx*dx+dy*dy;
  if(!closed&&Math.abs(dx)>=2*sp&&sysAt(A[1])===sysAt(Bp[1])&&sysAt(A[1])===Yc){
@@ -417,7 +422,7 @@ function draw(){
  if(MAP){ var hl=store.items.filter(function(it){ return vis[it.layer]&&it.hl; }), rest=store.items.filter(function(it){ return vis[it.layer]&&!it.hl&&it.id!==ed&&it.type!=='box'; }), bx=store.items.filter(function(it){ return vis[it.layer]&&it.type==='box'; });
   h=byL(bx).map(itemSVG).join('')+byL(hl).map(itemSVG).join('')+byL(rest).map(itemSVG).join(''); }
  if(MAP&&sel.length){ var ex={}; store.items.forEach(function(i){ ex[i.id]=1; }); sel=sel.filter(function(id){ return ex[id]; }); if(!sel.length) pops.sel.classList.remove('on'); }
- g.innerHTML=(st.anch&&MAP?anchSVG():'')+h+(MAP&&sel.length?selSVG():''); if(txtEd&&txtEd.mk) g.appendChild(txtEd.mk); syncBar(); }
+ g.innerHTML=(st.anch&&MAP?anchSVG():'')+h+(MAP&&sel.length?selSVG():'')+pinSVG(); if(txtEd&&txtEd.mk) g.appendChild(txtEd.mk); syncBar(); }
 function anchSVG(){ var o='', sysBox=function(m){ var Y=MAP.systems[m.y]; return [m.L,Y.T,m.R-m.L,Y.B-Y.T]; }, vis=visibleLayers();
  MAP.ms.forEach(function(m,i){ var b=sysBox(m);
   o+='<rect x="'+b[0].toFixed(1)+'" y="'+b[1].toFixed(1)+'" width="'+b[2].toFixed(1)+'" height="'+b[3].toFixed(1)+'" fill="none" stroke="#1f6fe5" stroke-opacity=".35" stroke-dasharray="3 3"/>'+
@@ -942,7 +947,7 @@ function lassoSelect(Pl){ var vis=visibleLayers(), out=[], ns=[], cut=false, T=D
   cut=true; var mk=function(P,selq){ if(P.length<2) return; var n={id:uid(),t:it.t,layer:it.layer,type:'stroke',c:it.c,w:it.w}; if(it.hl) n.hl=1; if(it.op!=null) n.op=it.op; if(classify(simplify(P),n)){ out.push(n); if(selq) ns.push(n.id); } };
   ins.forEach(function(P){ mk(P,true); }); outs.forEach(function(P){ mk(P,false); }); });
  if(cut){ push(); store.items=out; save(); } sel=ns; selPoly=ns.length?Pl:null; }
-var SELI={mv:'<path d="M5 5l6 6M5 5v5M5 5h5M19 19l-6-6M19 19v-5M19 19h-5"/>',dup:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2M14 11v6M11 14h6"/>',
+var SELI={pin:'<path d="M12 21l-3-8a4.5 4.5 0 1 1 6 0z"/><circle cx="12" cy="9.5" r="1.5"/>',mv:'<path d="M5 5l6 6M5 5v5M5 5h5M19 19l-6-6M19 19v-5M19 19h-5"/>',dup:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2M14 11v6M11 14h6"/>',
  copy:'<rect x="8" y="3" width="11" height="15" rx="2"/><path d="M5 7v12a2 2 0 0 0 2 2h9"/>',copyA:'<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 9V6.5A2.5 2.5 0 0 0 12.5 4h-6A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 6.5 15H9"/>',pasteA:'<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/>',back:'<path d="M20 5v6a3 3 0 0 1-3 3H5M9 10l-4 4 4 4"/>',cut:'<circle cx="6" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/>',
  grp:'<rect x="3" y="3" width="18" height="18" rx="3" stroke-dasharray="3 2"/><path d="M8 15l3-7 2 4 3-2"/>',adj:'<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',del:'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>'};
 function selScreen(){ var b=selBox(); if(!b) return null; var r=box.getBoundingClientRect(); return {l:(b[0]-iSL())*Z.s+r.left,t:(b[1]-iST())*Z.s+r.top,r:(b[2]-iSL())*Z.s+r.left,b:(b[3]-iST())*Z.s+r.top}; }
@@ -952,7 +957,7 @@ function openSelPop(mode){ var P=pops.sel; P.className='ssa3pop ssa3selbar on';
  if(mode==='adj'){ var it0=store.items.filter(function(i){ return sel.indexOf(i.id)>=0; })[0], op0=Math.round(((it0&&it0.op!=null)?it0.op:1)*100);
   P.__orig={}; store.items.forEach(function(i){ if(sel.indexOf(i.id)>=0) P.__orig[i.id]={c:i.c,op:i.op}; }); P.__pushed=false;
   P.innerHTML='<div class="adj"><label>Teinte</label><input type="range" min="-180" max="180" value="0" data-k="h"><label>Saturation</label><input type="range" min="-100" max="100" value="0" data-k="s"><label>Brillance</label><input type="range" min="-100" max="100" value="0" data-k="v"><label>Opacité</label><input type="range" min="10" max="100" value="'+op0+'" data-k="o"></div><div class="sb"><button data-a="back" class="t">‹ Actions</button></div>'; placeSelPop(); return; }
- P.innerHTML='<div class="sb">'+(st.palette==='forscore'?[['mv','Déplacer : faites glisser la sélection'],['dup','Dupliquer'],['copy','Copier'],['cut','Couper'],['adj','Régler couleur et opacité'],['grp','Grouper : garder la forme quand la mise en page change'],['del','Effacer la sélection (touchez ailleurs pour simplement désélectionner)','x']]:[['mv','Déplacer : faites glisser la sélection'],['dup','Dupliquer'],['copy','Copier','copyA'],['cut','Couper'],['adj','Régler couleur et opacité'],['grp','Grouper : garder la forme quand la mise en page change'],['del','Supprimer (touchez ailleurs pour désélectionner)']]).map(function(q){ return '<button data-a="'+q[0]+'" title="'+q[1]+'"'+(q[0]==='mv'?' class="on"':'')+'><svg viewBox="0 0 24 24">'+SELI[q[2]||q[0]]+'</svg></button>'; }).join('')+'</div>'; placeSelPop(); }
+ P.innerHTML='<div class="sb">'+(st.palette==='forscore'?[['mv','Déplacer : faites glisser la sélection'],['dup','Dupliquer'],['copy','Copier'],['cut','Couper'],['adj','Régler couleur et opacité'],['grp','Grouper : garder la forme quand la mise en page change'],['pin','Épingler à… : touchez ensuite la note où accrocher'],['del','Effacer la sélection (touchez ailleurs pour simplement désélectionner)','x']]:[['mv','Déplacer : faites glisser la sélection'],['dup','Dupliquer'],['copy','Copier','copyA'],['cut','Couper'],['adj','Régler couleur et opacité'],['grp','Grouper : garder la forme quand la mise en page change'],['pin','Épingler à… : touchez ensuite la note où accrocher'],['del','Supprimer (touchez ailleurs pour désélectionner)']]).map(function(q){ return '<button data-a="'+q[0]+'" title="'+q[1]+'"'+(q[0]==='mv'?' class="on"':'')+'><svg viewBox="0 0 24 24">'+SELI[q[2]||q[0]]+'</svg></button>'; }).join('')+'</div>'; placeSelPop(); }
 function clearSel(){ sel=[]; selPoly=null; pops.sel.classList.remove('on'); }
 function copySel(){ CLIP=[]; store.items.forEach(function(it){ if(sel.indexOf(it.id)<0) return; var G=geo[it.id]; if(!G) return; CLIP.push({it:JSON.parse(JSON.stringify(it)),segs:G.stroke?(G.segs||[G.pts]).map(function(S){ return S.slice(); }):null,pt:G.pts[0],b:it.type==='box'?[G.pts[1],G.pts[4]]:null}); }); }
 function pasteAt(p){ if(!CLIP||!CLIP.length) return; var xs=[], ys=[]; CLIP.forEach(function(c){ (c.segs?[].concat.apply([],c.segs):[c.pt]).forEach(function(q){ xs.push(q[0]); ys.push(q[1]); }); });
@@ -975,6 +980,7 @@ pops.sel.addEventListener('click',function(e){ var b=e.target.closest('button');
  if(a==='del'){ push(); store.items=store.items.filter(function(i){ return sel.indexOf(i.id)<0; }); save(); clearSel(); draw(); return; }
  if(a==='copy'){ copySel(); toast('Copié. Pour coller : entourez une zone vide (ou touchez la partition) avec l’outil Sélection.',3000); return; }
  if(a==='cut'){ copySel(); push(); store.items=store.items.filter(function(i){ return sel.indexOf(i.id)<0; }); save(); clearSel(); draw(); toast('Coupé. Pour coller : entourez une zone vide (ou touchez la partition) avec l’outil Sélection.',3000); return; }
+ if(a==='pin'){ var ps=sel.filter(function(id){ var x=store.items.filter(function(i){ return i.id===id; })[0]; return x&&x.type==='stroke'; }); if(!ps.length){ toast('Épingler s’applique aux traits.',2000); return; } st.pinWait=ps; pops.sel.classList.remove('on'); toast('Touchez la note où accrocher l’annotation.',3000); return; }
  if(a==='adj'){ openSelPop('adj'); return; } if(a==='grp'){ toast(groupSel()?'Groupé : ces traits gardent leur forme et suivent la musique ensemble.':'Rien à grouper.',2400); openSelPop(); return; } if(a==='back'){ openSelPop(); return; }
  if(a==='dup'){ var F=firstSys(), off=(F?F.sp:8)*1.5; push(); sel=moveItems(sel,off,off,true); if(selPoly) selPoly=selPoly.map(function(q){ return [q[0]+off,q[1]+off]; }); save(); draw(); openSelPop(); } });
 pops.sel.addEventListener('input',function(e){ var P=pops.sel, S=P.querySelectorAll('.adj input'); if(!S.length) return; if(!P.__pushed){ push(); P.__pushed=true; }
@@ -988,11 +994,11 @@ pops.selmode.addEventListener('click',function(e){ var b=e.target.closest('butto
 // déplace (ou copie) des annotations de dx, dy (coordonnées partition) ; elles se raccrochent à la musique à leur nouvelle place
 function moveItems(ids,dx,dy,copy){ var out=[], nsel=[], MG={};
  store.items.forEach(function(it){ var G=geo[it.id]; if(ids.indexOf(it.id)<0||!G){ out.push(it); return; } if(copy) out.push(it);
-  if(it.type==='stroke'&&it.g){ var S0=(G.segs||[G.pts])[0].map(function(q){ return [q[0]+dx,q[1]+dy]; }); var ng=Object.assign({},it,{id:copy?uid():it.id}); var gk=(copy?'c':'')+it.g; (MG[gk]=MG[gk]||{ids:[],P:[]}).ids.push(ng.id); MG[gk].P.push(S0); out.push(ng); nsel.push(ng.id); return; }
+  if(it.type==='stroke'&&(it.g||(it.an&&it.an.pin))){ var S0=(G.segs||[G.pts])[0].map(function(q){ return [q[0]+dx,q[1]+dy]; }); var ng=Object.assign({},it,{id:copy?uid():it.id}); var gk=(copy?'c':'')+(it.g||it.id); (MG[gk]=MG[gk]||{ids:[],P:[]}).ids.push(ng.id); MG[gk].P.push(S0); if(it.an&&it.an.pin&&!MG[gk].f){ var rp=resolve(it.an.at); if(rp) MG[gk].f=[rp[0]+dx,rp[1]+dy]; } out.push(ng); nsel.push(ng.id); return; }
   if(it.type==='stroke'){ (G.segs||[G.pts]).forEach(function(S){ var P2=S.map(function(q){ return [q[0]+dx,q[1]+dy]; }); if(P2.length<2) return; var n={id:uid(),t:it.t,layer:it.layer,type:'stroke',c:it.c,w:it.w}; if(it.hl) n.hl=1; if(it.op!=null) n.op=it.op; if(classify(P2,n)){ out.push(n); nsel.push(n.id); } }); }
   else if(it.type==='box'){ var c0=G.pts[1], c1=G.pts[4], a0=placeAt(c0[0]+dx,c0[1]+dy), a1=placeAt(c1[0]+dx,c1[1]+dy); if(!a0||!a1){ if(!copy) out.push(it); return; } var nb=Object.assign({},it,{id:copy?uid():it.id,b0:a0,b1:a1}); out.push(nb); nsel.push(nb.id); }
   else { var q=G.pts[0], a=placeAt(q[0]+dx,q[1]+dy); if(!a){ if(!copy) out.push(it); return; } var n2=Object.assign({},it,{id:copy?uid():it.id}); delete n2.at; delete n2.pg; Object.assign(n2,a); out.push(n2); nsel.push(n2.id); } });
- store.items=out; Object.keys(MG).forEach(function(k){ rigid(MG[k].ids,MG[k].P); }); return nsel; }
+ store.items=out; Object.keys(MG).forEach(function(k){ rigid(MG[k].ids,MG[k].P,MG[k].f); }); return nsel; }
 
 /* ---------------- formes ---------------- */
 function shapePts(k,a,b,sp){ var dx=b[0]-a[0], dy=b[1]-a[1], L=Math.hypot(dx,dy)||1, u=[dx/L,dy/L], n=[-u[1],u[0]], P=[];
@@ -1077,20 +1083,31 @@ function endTool(){
  if(MAP){ var pr=c.pre, P2=c.rul?c.P:simplify(c.P), avg=c.prs.reduce(function(a,b){ return a+b; },0)/c.prs.length;
   if(c.rul&&P2.length>2) P2=dens([P2[0],P2[P2.length-1]],Math.max(1,spAt(P2[0][1])*0.4));
   var it2={id:uid(),t:Date.now(),layer:store.active,type:'stroke',c:pr.c,w:r3(pr.w*(pr.hl?1:avg)),op:pr.op}; if(pr.hl) it2.hl=1;
-  if(classify(P2,it2)){ push(); store.items.push(it2); if(!c.rul) inkGroup(it2,P2); save(); } }
+  if(classify(P2,it2)){ push(); store.items.push(it2); if(!c.rul) inkGroup(it2,P2); save(); if(it2.an&&(it2.an.kind==='tip'||it2.an.kind==='pin')) showPin(it2.id,3000); } }
  draw(); }
 // écriture en plusieurs traits (un « F », un « 2 » barré…) : les traits faits coup sur coup et à côté forment un groupe
 // accroché à un seul point de la musique ; il garde sa forme quand la mise en page ou le zoom change
 var lastInk=null;
-function rigid(ids,parts){ var xs=[], ys=[]; parts.forEach(function(P){ P.forEach(function(q){ xs.push(q[0]); ys.push(q[1]); }); });
- var cx=(Math.min.apply(null,xs)+Math.max.apply(null,xs))/2, cy=(Math.min.apply(null,ys)+Math.max.apply(null,ys))/2, Yc=sysFor(Math.min.apply(null,ys),Math.max.apply(null,ys))||sysAt(cy); if(!Yc) return false; var sp=Yc.sp, at=anchor(cx,cy,Yc); if(!at) return false; var g='g'+Date.now().toString(36);
- ids.forEach(function(id,i){ var it=store.items.filter(function(x){ return x.id===id; })[0]; if(!it) return; it.an={k:'pt',kind:'note',at:at,off:parts[i].map(function(p){ return [r3((p[0]-cx)/sp), r3((p[1]-cy)/sp)]; })}; it.g=g; }); return true; }
+function rigid(ids,parts,force){ var xs=[], ys=[]; parts.forEach(function(P){ P.forEach(function(q){ xs.push(q[0]); ys.push(q[1]); }); });
+ var its=ids.map(function(id){ return store.items.filter(function(x){ return x.id===id; })[0]; }), T=null, tw=-1, ti=null;
+ if(force) T=force; else its.forEach(function(it,i){ if(T||!it||!it.an||it.an.ti==null||!parts[i]||!parts[i].length) return; ti=it.an.ti; tw=i; T=parts[i][ti<0?parts[i].length-1:0]; }); // une flèche du groupe : on s'accroche à sa pointe
+ var cx=T?T[0]:(Math.min.apply(null,xs)+Math.max.apply(null,xs))/2, cy=T?T[1]:(Math.min.apply(null,ys)+Math.max.apply(null,ys))/2, Yc=T?sysFor(cy,cy):(sysFor(Math.min.apply(null,ys),Math.max.apply(null,ys))||sysAt(cy)); if(!Yc) return false; var sp=Yc.sp, at=anchor(cx,cy,Yc); if(!at) return false; var g='g'+Date.now().toString(36);
+ its.forEach(function(it,i){ if(!it) return; it.an={k:'pt',kind:force?'pin':(T?'tip':'note'),at:at,off:parts[i].map(function(p){ return [r3((p[0]-cx)/sp), r3((p[1]-cy)/sp)]; })}; if(force) it.an.pin=1; if(i===tw) it.an.ti=ti; if(ids.length>1) it.g=g; }); return true; }
 function inkGroup(it,P){ var now=Date.now(), xs=P.map(function(q){ return q[0]; }), ys=P.map(function(q){ return q[1]; }), b=[Math.min.apply(null,xs),Math.min.apply(null,ys),Math.max.apply(null,xs),Math.max.apply(null,ys)], sp=spAt((b[1]+b[3])/2);
- var L=lastInk; lastInk={ids:[it.id],P:[P],b:b,end:now,layer:it.layer};
+ var tp=!!(it.an&&it.an.ti!=null), L=lastInk; lastInk={ids:[it.id],P:[P],b:b,end:now,layer:it.layer,tip:tp};
  if(!L||it.hl||now-L.end>1600||L.layer!==it.layer) return;
  var u=[Math.min(L.b[0],b[0]),Math.min(L.b[1],b[1]),Math.max(L.b[2],b[2]),Math.max(L.b[3],b[3])], gapx=Math.max(0,Math.max(L.b[0],b[0])-Math.min(L.b[2],b[2])), gapy=Math.max(0,Math.max(L.b[1],b[1])-Math.min(L.b[3],b[3]));
- if(Math.hypot(gapx,gapy)>1.6*sp||(u[2]-u[0])>7*sp||(u[3]-u[1])>7*sp) return; // trop loin ou trop grand : ce n'est pas un même signe
- L.ids.push(it.id); L.P.push(P); L.b=u; L.end=now; lastInk=L; rigid(L.ids,L.P); }
+ var lim=(L.tip||tp)?22:7; if(Math.hypot(gapx,gapy)>1.6*sp||(u[2]-u[0])>lim*sp||(u[3]-u[1])>lim*sp) return; // trop loin ou trop grand : ce n'est pas un même signe
+ L.ids.push(it.id); L.P.push(P); L.b=u; L.end=now; L.tip=L.tip||tp; lastInk=L; rigid(L.ids,L.P); }
+// épingle : montre (quelques secondes) le point de la musique où s'accroche une annotation ambiguë ; on peut la faire glisser
+var PIN=null, pinDrag=null, pinT=null;
+function showPin(id,ms){ PIN={id:id,until:Date.now()+ms}; clearTimeout(pinT); pinT=setTimeout(function(){ if(!pinDrag){ PIN=null; draw(); } },ms+30); draw(); }
+function groupOf(it){ return it.g?store.items.filter(function(x){ return x.g===it.g&&x.type==='stroke'; }):[it]; }
+function pinTo(it,p){ var G=groupOf(it), ids=[], parts=[]; G.forEach(function(x){ var g0=geo[x.id]; if(!g0) return; ids.push(x.id); parts.push((g0.segs||[g0.pts])[0]); }); if(!ids.length) return false; push(); var ok=rigid(ids,parts,p); save(); return ok; }
+function pinSVG(){ if(!PIN||!MAP) return ''; var it=store.items.filter(function(x){ return x.id===PIN.id; })[0]; if(!it||!it.an||!it.an.at){ return ''; } var r=resolve(it.an.at); if(!r) return ''; var x=pinDrag?pinDrag.p[0]:r[0], y=pinDrag?pinDrag.p[1]:r[1], k=Math.max(5,r[2]*0.7);
+ return '<g pointer-events="none"><path d="M'+x.toFixed(1)+' '+y.toFixed(1)+'l'+(-k*0.55).toFixed(1)+' '+(-k*1.5).toFixed(1)+'a'+(k*0.75).toFixed(1)+' '+(k*0.75).toFixed(1)+' 0 1 1 '+(k*1.1).toFixed(1)+' 0z" fill="#ea6b24" stroke="#fff" stroke-width="1.5"/><circle cx="'+x.toFixed(1)+'" cy="'+(y-k*1.75).toFixed(1)+'" r="'+(k*0.3).toFixed(1)+'" fill="#fff"/></g>'; }
+function onPin(p){ if(!PIN||!MAP) return null; var it=store.items.filter(function(x){ return x.id===PIN.id; })[0], r=it&&it.an&&resolve(it.an.at); if(!r) return null; var k=Math.max(5,r[2]*0.7);
+ return Math.hypot(p[0]-r[0],p[1]-(r[1]-k*1.2))<Math.max(k*1.8,16/Z.s)?it:null; }
 function groupSel(){ var ids=[], parts=[]; store.items.forEach(function(it){ if(sel.indexOf(it.id)<0||it.type!=='stroke') return; var G=geo[it.id]; if(!G) return; (G.segs||[G.pts]).forEach(function(S,k){ if(k===0){ ids.push(it.id); parts.push(S); } }); });
  if(ids.length<1) return false; push(); var ok=rigid(ids,parts); save(); draw(); return ok; }
 
@@ -1197,7 +1214,7 @@ function enterAnn(auto){ if(st.hidden) return; if(st.mode==='ann'){ if(!auto&&st
  if(auto){ st.autoPrev={tool:st.tool,preset:st.preset}; st.tool='draw'; if(st.presets[0]) st.preset=st.presets[0].id; } // stylet : 1er crayon, barre fermée (comme forScore)
  st.penSess=false; st.fingerDraw=false; sess=snap(); undoS=[]; redoS=[]; if(!st.visible){ st.visible=true; box.style.display=''; }
  if(!auto){ bar.style.display=''; mini.style.display='none'; } nl.style.cursor='crosshair'; placeBar(); showRuler(); syncBar(); [].forEach.call(bar.querySelectorAll('.strip,div.bs'),function(e){ if(e.__hint) e.__hint(); }); if(!auto&&st.tourDone) toast(st.penSess&&!st.fingerDraw?'Mode annotation : le stylet écrit, un doigt fait défiler, deux doigts agrandissent. ✓ pour terminer.':'Mode annotation : un doigt dessine, deux doigts agrandissent. ✓ pour terminer.',2500); onEnterTour(auto); }
-function exitAnn(keep){ if(st.mode!=='ann') return; closeTour(false); hideTip(); clearTimeout(autoT); cancelCur(); if(txtEd){ if(keep) commitText(); else closeText(); } if(!keep&&sess) restoreSnap(sess);
+function exitAnn(keep){ if(st.mode!=='ann') return; st.pinWait=null; closeTour(false); hideTip(); clearTimeout(autoT); cancelCur(); if(txtEd){ if(keep) commitText(); else closeText(); } if(!keep&&sess) restoreSnap(sess);
  sess=null; undoS=[]; redoS=[]; st.mode='read'; st.auto=false; if(st.autoPrev){ st.tool=st.autoPrev.tool; st.preset=st.autoPrev.preset; st.autoPrev=null; } Object.keys(P).forEach(function(k){ delete P[k]; }); gest=null; pan=null; pend=null;
  setZ(1,0,0); clearSel(); pops.stamp.classList.remove('on'); pops.shape.classList.remove('on'); showRuler(); draw(); nl.style.cursor=''; bar.style.display='none'; mini.style.display=st.hidden?'none':'flex'; placeMini(); closePops(); syncBar(); }
 // ✕ : comme forScore, « Êtes-vous sûr ? » avec « Toujours » (ne plus demander), « Ne pas enregistrer », « Continuer »
@@ -1392,6 +1409,10 @@ window.addEventListener('pointerdown',function(e){
   if(e.pointerType==='pen'&&st.instant){ enterAnn(true); }
   else { if(false&&e.pointerType==='touch'&&!lp){ lp={id:e.pointerId,x:e.clientX,y:e.clientY,t:setTimeout(function(){ var id=lp&&lp.id; lp=null; enterAnn(false); if(id!=null) mine[id]='ign'; },600)}; } return; }
  }
+ if(st.pinWait&&MAP){ swallow(e); mine[e.pointerId]='ign'; var pw=st.pinWait, pp=pt(e), ids=[], parts=[]; st.pinWait=null;
+  pw.forEach(function(id){ var g0=geo[id]; if(!g0) return; ids.push(id); parts.push((g0.segs||[g0.pts])[0]); });
+  if(ids.length){ push(); rigid(ids,parts,pp); save(); showPin(ids[0],2500); if(sel.length) openSelPop(); toast('Épinglé : l’annotation suit cette note.',1800); } return; }
+ if(PIN&&MAP){ var pi=onPin(pt(e)); if(pi){ swallow(e); clearTimeout(autoT); clearTimeout(pinT); mine[e.pointerId]=1; pinDrag={id:e.pointerId,it:pi,p:pt(e)}; draw(); return; } }
  if(st.auto&&e.pointerType==='touch'){ if(cur){ swallow(e); mine[e.pointerId]='ign'; return; } exitAnn(true); return; } // barre fermée : le doigt valide tout de suite et rend la main à Soundslice (défilement, pincement = vrai zoom de mise en page)
  swallow(e); closePops(); clearTimeout(autoT);
  if(e.pointerType==='pen'){ if(!st.penSess||st.fingerDraw){ st.penSess=true; st.fingerDraw=false; syncBar(); } mine[e.pointerId]=1; cancelCur(); startTool(e); return; } // stylet : la main barrée apparaît et s'active
@@ -1409,6 +1430,7 @@ window.addEventListener('pointermove',function(e){
  if(!cur&&e.pointerType!=='touch'){ if(st.mode==='ann'&&st.tool==='eraser'&&onScore(e)) ring(e); else if(ringEl.style.display==='block') ring(null,true); } // cercle de gomme au survol (souris, stylet)
  if(lp&&e.pointerId===lp.id&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>8){ clearTimeout(lp.t); lp=null; }
  var m=mine[e.pointerId]; if(!m||!e.isTrusted) return; swallow(e); if(m==='ign') return;
+ if(pinDrag&&pinDrag.id===e.pointerId){ pinDrag.p=pt(e); draw(); return; }
  if(P[e.pointerId]) P[e.pointerId]=[e.clientX,e.clientY];
  if(gest){ doGest(); return; }
  if(pan&&pan.id===e.pointerId){ pan.m+=Math.abs(e.clientX-pan.x)+Math.abs(e.clientY-pan.y); doPan(e); return; }
@@ -1422,6 +1444,7 @@ function up(e){
  var m=mine[e.pointerId]; if(!m||!e.isTrusted) return; swallow(e); delete mine[e.pointerId];
  var wasTouch=!!P[e.pointerId]; delete P[e.pointerId];
  if(m==='ign') return;
+ if(pinDrag&&pinDrag.id===e.pointerId){ var pd=pinDrag; pinDrag=null; if(e.type==='pointerup') pinTo(pd.it,pd.p); showPin(pd.it.id,1500); autoLater(); return; }
  if(gest){ if(Object.keys(P).length<2){ endGest(); Object.keys(P).forEach(function(k){ mine[k]='ign'; delete P[k]; }); } return; }
  if(pan&&pan.id===e.pointerId){ if(pan.m<8&&Date.now()-pan.t<300) tapAt(e.clientX,e.clientY); pan=null; return; }
  if(pend&&pend.id===e.pointerId){ var pe=pend.ev; pend=null; if(e.type!=='pointerup') return;
