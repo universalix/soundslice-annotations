@@ -584,16 +584,17 @@ function mk(id,parent,compact){
  b.addEventListener('click',function(e){ e.stopPropagation(); if(fired){ fired=false; return; } d.fn(b,e); });
  (CTL[id]=CTL[id]||[]).push(b); }
 // flèches ‹ › et fondu sur les bords d'une zone défilante : montre qu'il y a d'autres boutons cachés
+var HINTS=[];
 function scrollHint(sc2){ var L=document.createElement('button'), Rt=document.createElement('button'); L.type=Rt.type='button'; L.className='shl'; Rt.className='shr'; L.innerHTML='‹'; Rt.innerHTML='›'; L.title=Rt.title='Autres outils : faire glisser ou toucher la flèche';
  bar.appendChild(L); bar.appendChild(Rt); // flèches posées sur la barre (pas dans la zone défilante : évite un défaut d'affichage d'iOS)
  function upd(){ if(!sc2.isConnected) return; var m=sc2.scrollWidth-sc2.clientWidth, q=sc2.getBoundingClientRect(), bb=bar.getBoundingClientRect(), l=m>2&&sc2.scrollLeft>2, r=m>2&&sc2.scrollLeft<m-2;
   [L,Rt].forEach(function(x){ x.style.top=(q.top-bb.top)+'px'; x.style.height=q.height+'px'; }); L.style.left=(q.left-bb.left)+'px'; Rt.style.left=(q.right-bb.left-26)+'px';
   L.style.display=l?'flex':'none'; Rt.style.display=r?'flex':'none'; }
  [L,Rt].forEach(function(x,i){ x.addEventListener('pointerdown',function(e){ e.stopPropagation(); }); x.addEventListener('click',function(e){ e.stopPropagation(); sc2.scrollBy({left:(i?1:-1)*sc2.clientWidth*0.7,behavior:'smooth'}); }); });
- sc2.addEventListener('scroll',upd,{passive:true}); window.addEventListener('resize',upd); setTimeout(upd,50); setTimeout(upd,400); sc2.__upd=upd;
- if(!st.hintSeen){ setTimeout(function(){ if(sc2.scrollWidth<=sc2.clientWidth+2) return; st.hintSeen=1; sc2.scrollTo({left:Math.min(60,sc2.scrollWidth-sc2.clientWidth),behavior:'smooth'}); setTimeout(function(){ sc2.scrollTo({left:0,behavior:'smooth'}); },650); },700); } }
+ sc2.addEventListener('scroll',upd,{passive:true}); window.addEventListener('resize',upd); setTimeout(upd,50); setTimeout(upd,400); sc2.__upd=upd; HINTS.push(upd);
+ sc2.__hint=function(){ if(st.hintSeen) return; setTimeout(function(){ if(sc2.scrollWidth<=sc2.clientWidth+2) return; st.hintSeen=1; sc2.scrollTo({left:Math.min(60,sc2.scrollWidth-sc2.clientWidth),behavior:'smooth'}); setTimeout(function(){ sc2.scrollTo({left:0,behavior:'smooth'}); },650); },700); }; }
 var compactMQ=window.matchMedia('(max-width:700px)');
-function buildBar(){ var P0=PALETTES[st.palette]||PALETTES.forscore, compact=compactMQ.matches; bar.innerHTML=''; CTL={};
+function buildBar(){ var P0=PALETTES[st.palette]||PALETTES.forscore, compact=compactMQ.matches; bar.innerHTML=''; CTL={}; HINTS=[];
  bar.className=(compact?'compact':'wide')+(st.top?' top':'');
  if(compact){ var f=document.createElement('div'); f.className='bf'; var s=document.createElement('div'); s.className='bs'; bar.appendChild(f); bar.appendChild(s);
   P0.compact.fixed.forEach(function(id){ mk(id,f,true); }); P0.compact.scroll.forEach(function(id){ mk(id,s,true); }); scrollHint(s); }
@@ -973,12 +974,12 @@ function setTool(t){ if(t==='nav'){ exitAnn(true); return; } if(t!=='stamp') pop
 var sess=null, autoT=null;
 function enterAnn(auto){ if(st.hidden) return; if(st.mode==='ann'){ if(!auto) st.auto=false; return; }
  st.mode='ann'; st.auto=!!auto; sess=snap(); undoS=[]; redoS=[]; if(!st.visible){ st.visible=true; box.style.display=''; }
- bar.style.display=''; mini.style.display='none'; nl.style.cursor='crosshair'; placeBar(); showRuler(); syncBar(); if(!auto) toast('Mode annotation : un doigt dessine, deux doigts agrandissent. ✓ pour terminer.',2500); }
+ bar.style.display=''; mini.style.display='none'; nl.style.cursor='crosshair'; placeBar(); showRuler(); syncBar(); [].forEach.call(bar.querySelectorAll('.strip,div.bs'),function(e){ if(e.__hint) e.__hint(); }); if(!auto) toast('Mode annotation : un doigt dessine, deux doigts agrandissent. ✓ pour terminer.',2500); }
 function exitAnn(keep){ if(st.mode!=='ann') return; clearTimeout(autoT); cancelCur(); if(txtEd){ if(keep) commitText(); else closeText(); } if(!keep&&sess) restoreSnap(sess);
  sess=null; undoS=[]; redoS=[]; st.mode='read'; st.auto=false; Object.keys(P).forEach(function(k){ delete P[k]; }); gest=null; pan=null; pend=null;
  setZ(1,0,0); clearSel(); pops.stamp.classList.remove('on'); pops.shape.classList.remove('on'); showRuler(); draw(); nl.style.cursor=''; bar.style.display='none'; mini.style.display=st.hidden?'none':'flex'; closePops(); syncBar(); }
 function cancelAnn(){ if(sess&&snap()!==sess&&!confirm('Abandonner les annotations ajoutées ou modifiées pendant cette séance ?')) return; exitAnn(false); }
-function syncBar(){ if(!CTL) return;
+function syncBar(){ if(!CTL) return; HINTS.forEach(function(f){ setTimeout(f,0); });
  var pr=function(id,on){ (CTL[id]||[]).forEach(function(b){ b.setAttribute('aria-pressed',!!on); }); };
  ['stamp','shape','select','text','eraser'].forEach(function(k){ pr(k,st.tool===k); }); pr('ruler',st.ruler); pr('anch',st.anch);
  if(CTL.presets) [].forEach.call(CTL.presets.children,function(b){ b.setAttribute('aria-pressed',st.tool==='draw'&&b.dataset.id===st.preset); });
