@@ -875,7 +875,7 @@ function inPoly(q,Pl){ var x=q[0], y=q[1], ins=false; for(var i=0,j=Pl.length-1;
 function selBox(){ var xs=[], ys=[]; sel.forEach(function(id){ var G=geo[id]; if(!G) return; G.pts.forEach(function(q){ xs.push(q[0]); ys.push(q[1]); }); var r=G.r||0; if(r&&G.pts[0]){ xs.push(G.pts[0][0]-r,G.pts[0][0]+r); ys.push(G.pts[0][1]-r,G.pts[0][1]+r); } });
  if(!xs.length) return null; var m=6/Z.s; return [Math.min.apply(null,xs)-m,Math.min.apply(null,ys)-m,Math.max.apply(null,xs)+m,Math.max.apply(null,ys)+m]; }
 function selSVG(){ var b=selBox(); if(!b) return ''; return '<rect data-sel="1" x="'+b[0].toFixed(1)+'" y="'+b[1].toFixed(1)+'" width="'+(b[2]-b[0]).toFixed(1)+'" height="'+(b[3]-b[1]).toFixed(1)+'" fill="#2f6fed" fill-opacity=".06" stroke="#2f6fed" stroke-width="'+(1.5/Z.s).toFixed(2)+'" stroke-dasharray="'+(5/Z.s).toFixed(1)+' '+(4/Z.s).toFixed(1)+'"/>'; }
-function openSelPop(){ var n=sel.length; pops.sel.innerHTML='<div class="row"><b style="margin:0 6px">'+n+' élément'+(n>1?'s':'')+'</b><button data-a="dup">Dupliquer</button><button data-a="del">Supprimer</button><button data-a="col" title="Couleur du préréglage choisi">Couleur</button><button data-a="x">✕</button></div><p class="small">Faites glisser la sélection pour la déplacer.</p>'; popTop(pops.sel); }
+function openSelPop(){ var n=sel.length; pops.sel.innerHTML='<div class="row"><b style="margin:0 6px">'+n+' élément'+(n>1?'s':'')+'</b><button data-a="dup">Dupliquer</button><button data-a="del">Supprimer</button><button data-a="col" title="Couleur du préréglage choisi">Couleur</button><button data-a="x">✕</button></div><p class="small">Faites glisser la sélection pour la déplacer ; touchez-la pour masquer ou réafficher ces actions.</p>'; popTop(pops.sel); }
 function clearSel(){ sel=[]; pops.sel.classList.remove('on'); }
 pops.sel.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var a=b.dataset.a;
  if(a==='x'){ clearSel(); draw(); return; }
@@ -927,7 +927,7 @@ function startTool(e){
  if(st.tool==='select'){ var b=sel.length&&selBox();
   if(b&&p[0]>=b[0]&&p[0]<=b[2]&&p[1]>=b[1]&&p[1]<=b[3]){ var gm=document.createElementNS(NS,'g'); g.appendChild(gm);
    [].slice.call(g.querySelectorAll('[data-id],[data-sel]')).forEach(function(el){ if(el.dataset.sel||sel.indexOf(el.dataset.id)>=0) gm.appendChild(el); });
-   cur={id:e.pointerId,selmv:true,p0:p,dx:0,dy:0,gm:gm}; return; }
+   cur={id:e.pointerId,selmv:true,p0:p,dx:0,dy:0,gm:gm,pop:pops.sel.classList.contains('on')}; return; }
   clearSel(); draw(); var le=strokeEl('#2f6fed',1.5/Z.s,1,0); le.setAttribute('stroke-dasharray',(5/Z.s)+' '+(4/Z.s)); cur={id:e.pointerId,lasso:true,P:[p],el:le}; return; }
  if(st.tool==='text'||st.tool==='stamp'){ var hid=hitObj(p), hit0=hid&&store.items.filter(function(i){ return i.id===hid; })[0];
   if(hit0&&(hit0.type===(st.tool==='text'?'text':'stamp'))){ var gm2=document.createElementNS(NS,'g'); g.appendChild(gm2); [].slice.call(g.querySelectorAll('[data-id="'+hid+'"]')).forEach(function(el){ gm2.appendChild(el); });
@@ -956,7 +956,8 @@ function endTool(){
  if(c.er){ draw(); return; }
  if(c.lasso){ var Pl=c.P; if(Pl.length>3){ var vis=visibleLayers(); sel=store.items.filter(function(it){ var G=geo[it.id]; if(!G||!vis[it.layer]) return false; var n=G.pts.filter(function(q){ return inPoly(q,Pl); }).length; return G.stroke?n>=G.pts.length*0.5:n>0; }).map(function(it){ return it.id; }); }
   draw(); if(sel.length) openSelPop(); else toast('Rien n\'est entouré.',1500); return; }
- if(c.selmv){ if(Math.hypot(c.dx,c.dy)>2/Z.s){ push(); sel=moveItems(sel,c.dx,c.dy,false); save(); } draw(); return; }
+ if(c.selmv){ if(Math.hypot(c.dx,c.dy)>2/Z.s){ push(); sel=moveItems(sel,c.dx,c.dy,false); save(); draw(); if(sel.length) openSelPop(); return; }
+  draw(); if(pops.sel.classList.contains('on')) pops.sel.classList.remove('on'); else openSelPop(); return; } // toucher dans la sélection : afficher ou masquer les actions (comme forScore)
  if(c.objmv){ if(Math.hypot(c.dx,c.dy)>3/Z.s){ push(); moveItems([c.objmv],c.dx,c.dy,false); save(); draw(); } else { draw(); if(c.it.type==='text') openText(null,c.it); } return; }
  if(c.shape){ if(Math.hypot(c.b[0]-c.a[0],c.b[1]-c.a[1])<4/Z.s){ draw(); return; } var T=Date.now(), add=[];
   shapeParts(c.shape,c.a,c.b,c.sp,st.shapeW).forEach(function(q){
