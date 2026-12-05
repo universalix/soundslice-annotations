@@ -616,11 +616,15 @@ function barZone(){ var r=sc.getBoundingClientRect(), m=(PALETTES[st.palette]||{
 function clampBarY(y){ var z=barZone(); return Math.max(z[0],Math.min(z[1]-bar.offsetHeight,y)); }
 function placeBar(){ var compact=compactMQ.matches, v=compact?st.barYc:st.barY, z=barZone(); bar.style.bottom='auto';
  bar.style.top=clampBarY(v!=null?v*innerHeight:(compact&&!st.top?z[1]-bar.offsetHeight:z[0]))+'px'; }
-window.addEventListener('resize',function(){ if(bar.style.display!=='none') placeBar(); });
+window.addEventListener('resize',function(){ if(bar.style.display!=='none') placeBar(); placeMini(); });
+// le bouton Annoter suit la palette : en haut si la palette est dans la moitié haute, sinon en bas ; toujours dans la zone blanche
+function placeMini(){ if(!mini) return; var compact=compactMQ.matches, v=compact?st.barYc:st.barY, z=barZone(), up;
+ if(v==null) up=!compact; else up=(v*innerHeight-z[0])<(z[1]-z[0])/2;
+ var h=mini.offsetHeight||50; mini.style.bottom='auto'; mini.style.top=(up?z[0]+8:z[1]-h-8)+'px'; }
 function gripify(b){ var y0=null, t0=0;
  b.addEventListener('pointerdown',function(e){ e.preventDefault(); e.stopPropagation(); y0=e.clientY; t0=bar.getBoundingClientRect().top; try{ b.setPointerCapture(e.pointerId); }catch(_){} });
  b.addEventListener('pointermove',function(e){ if(y0==null) return; var y=clampBarY(t0+e.clientY-y0); bar.style.top=y+'px'; bar.style.bottom='auto'; });
- ['pointerup','pointercancel'].forEach(function(t){ b.addEventListener(t,function(){ if(y0==null) return; y0=null; var v=parseFloat(bar.style.top)/innerHeight; if(compactMQ.matches) st.barYc=v; else st.barY=v; savePrefs(); }); }); }
+ ['pointerup','pointercancel'].forEach(function(t){ b.addEventListener(t,function(){ if(y0==null) return; y0=null; var v=parseFloat(bar.style.top)/innerHeight; if(compactMQ.matches) st.barYc=v; else st.barY=v; savePrefs(); placeMini(); }); }); }
 function pageBy(d){ sc.scrollTop+=d*sc.clientHeight*0.85/KV; }
 function toolBtn(t,b,pop,render){ if(st.tool===t&&st.mode==='ann'&&pop){ if(pop.classList.contains('on')){ closePops(); return; } if(render) render(); openPop(pop,b); return; } setTool(t); }
 function renderStrip(){ var sd=CTL.presets; if(!sd) return; sd.innerHTML=''; if(sd.__upd) setTimeout(sd.__upd,0);
@@ -693,7 +697,7 @@ function renderMorePal(){ var d=pops.more.querySelector('.mpal'); if(d) d.innerH
 pops.more.innerHTML='<div style="display:flex;flex-direction:column;align-items:stretch"><button data-a="tour" class="on">Revoir la visite guidée</button><button data-a="tips">Réafficher les astuces des outils</button><button data-a="anch">'+(st.anch?'✓ ':'')+'Afficher les ancrages (A) — pour le développement</button><button data-a="lefty">'+(st.lefty?'✓ ':'')+'Mode gaucher (✕ ✓ à gauche)</button><button data-a="ask">'+(st.noAsk?'':'✓ ')+'Demander avant d’abandonner une séance</button></div><h3>Style de palette</h3><div class="mpal"></div><h3>Plus</h3><div style="display:flex;flex-direction:column;align-items:stretch">'+
  '<button data-a="hide">Masquer les annotations</button><button data-a="exp">Exporter les annotations (fichier)</button>'+
  '<button data-a="copy">Copier les annotations (texte)</button><label style="display:block"><button data-a="imp" type="button" style="width:calc(100% - 6px)">Importer un fichier…</button><input type="file" accept=".json,application/json" hidden></label>'+
- '<button data-a="pos">Mettre la palette en haut de l\'écran</button><button data-a="inst">Stylet : annotation instantanée activée</button><button data-a="rescan">Analyser à nouveau la mise en page</button><button data-a="close">Fermer les annotations (relancer le favori pour les rouvrir)</button></div><p class="small" id="ssa3stats"></p>';
+ '<button data-a="inst">Stylet : annotation instantanée activée</button><button data-a="rescan">Analyser à nouveau la mise en page</button><button data-a="close">Fermer les annotations (relancer le favori pour les rouvrir)</button></div><p class="small" id="ssa3stats"></p>';
 var impIn=pops.more.querySelector('input[type=file]');
 pops.more.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var a=b.dataset.a; if(b.dataset.pal){ setPalette(b.dataset.pal); return; } if(a==='tour'){ closePops(); startTour(); return; } if(a==='anch'){ st.anch=!st.anch; draw(); b.textContent=(st.anch?'✓ ':'')+'Afficher les ancrages (A) — pour le développement'; return; } if(a==='lefty'){ st.lefty=!st.lefty; savePrefs(); closePops(); buildBar(); toast(st.lefty?'Mode gaucher : ✕ et ✓ à gauche (palette Soundslice).':'Mode droitier : ✕ et ✓ à droite.'); return; } if(a==='ask'){ st.noAsk=!st.noAsk; savePrefs(); b.textContent=(st.noAsk?'':'✓ ')+'Demander avant d’abandonner une séance'; return; } if(a==='tips'){ st.tips={}; savePrefs(); closePops(); toast('Les astuces réapparaîtront à la première utilisation de chaque outil.'); return; }
  if(a==='hide'){ st.visible=!st.visible; box.style.display=st.visible?'':'none'; if(!st.visible) exitAnn(true); b.textContent=st.visible?'Masquer les annotations':'Afficher les annotations'; }
@@ -1145,7 +1149,7 @@ function enterAnn(auto){ if(st.hidden) return; if(st.mode==='ann'){ if(!auto&&st
  if(!auto){ bar.style.display=''; mini.style.display='none'; } nl.style.cursor='crosshair'; placeBar(); showRuler(); syncBar(); [].forEach.call(bar.querySelectorAll('.strip,div.bs'),function(e){ if(e.__hint) e.__hint(); }); if(!auto&&st.tourDone) toast(st.penSeen&&!st.fingerDraw?'Mode annotation : le stylet écrit, un doigt fait défiler, deux doigts agrandissent. ✓ pour terminer.':'Mode annotation : un doigt dessine, deux doigts agrandissent. ✓ pour terminer.',2500); onEnterTour(auto); }
 function exitAnn(keep){ if(st.mode!=='ann') return; closeTour(false); hideTip(); clearTimeout(autoT); cancelCur(); if(txtEd){ if(keep) commitText(); else closeText(); } if(!keep&&sess) restoreSnap(sess);
  sess=null; undoS=[]; redoS=[]; st.mode='read'; st.auto=false; if(st.autoPrev){ st.tool=st.autoPrev.tool; st.preset=st.autoPrev.preset; st.autoPrev=null; } Object.keys(P).forEach(function(k){ delete P[k]; }); gest=null; pan=null; pend=null;
- setZ(1,0,0); clearSel(); pops.stamp.classList.remove('on'); pops.shape.classList.remove('on'); showRuler(); draw(); nl.style.cursor=''; bar.style.display='none'; mini.style.display=st.hidden?'none':'flex'; closePops(); syncBar(); }
+ setZ(1,0,0); clearSel(); pops.stamp.classList.remove('on'); pops.shape.classList.remove('on'); showRuler(); draw(); nl.style.cursor=''; bar.style.display='none'; mini.style.display=st.hidden?'none':'flex'; placeMini(); closePops(); syncBar(); }
 // ✕ : comme forScore, « Êtes-vous sûr ? » avec « Toujours » (ne plus demander), « Ne pas enregistrer », « Continuer »
 pops.cancel=mkPop('ssa3cancel');
 function cancelAnn(b){ if(!sess||snap()===sess||st.noAsk||!b){ exitAnn(false); return; }
@@ -1409,6 +1413,6 @@ window.__ssAnn3=api;
 if(['draw','eraser','text','stamp','shape','select'].indexOf(st.tool)<0) st.tool='draw';
 if(!SHI[st.shape]||st.shape==='slur') st.shape='slurU';
 buildBar(); if(compactMQ.addEventListener) compactMQ.addEventListener('change',function(){ buildBar(); }); window.addEventListener('resize',function(){ placeBar(); RU.len=rulerLen(); showRuler(); });
-st.hidden=false; bar.style.display='none'; mini.style.display='flex'; place2(); syncBar();
+st.hidden=false; bar.style.display='none'; st.top=false; mini.style.display='flex'; place2(); placeMini(); syncBar();
 (function loop(){ if(!api.dead){ place(); requestAnimationFrame(loop); } })();
 })();
