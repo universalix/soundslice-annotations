@@ -558,8 +558,8 @@ function F(g,k){ return STAMPS.filter(function(x){ return x[0]===g&&(!k||x[1]===
 function Fm(cps){ return cps.map(function(c){ return F(String.fromCodePoint(c),'m'); }); }
 var PALETTES={
  soundslice:{name:'Soundslice',theme:'ss',
-  edge:1, wide:[['grip','title','gap','hand','prev','next','more','sep','cancel','done','grip'],['stamp','shape','sep','presets','sep','ruler','select','text','eraser','clear','sep','undo','redo','sep','layers']],
-  two:{top:['grip','title','gap','hand','more','sep','cancel','done'],scroll:['stamp','shape','presets','sep','ruler','select','text','eraser','sep','undo','redo','layers','prev','next']},
+  edge:1, wide:[['grip','title','gap','hand','prev','next','more','sep','cancel','done','grip'],['stamp','shape','sep','presets','addPreset','sep','ruler','select','text','eraser','clear','sep','undo','redo','sep','layers']],
+  two:{top:['grip','title','gap','hand','more','sep','cancel','done'],scroll:['stamp','shape','presets','addPreset','sep','ruler','select','text','eraser','sep','undo','redo','layers','prev','next']},
   compact:{fixed:['cancel','done','grip'],scroll:['stamp','shape','presets','sep','ruler','select','text','eraser','sep','undo','layersN','anch','hand','more','prev','next']},
   coll:[{name:'Tampons',items:Fm([0xE260,0xE262,0xE261,0xE4CE]).concat([F('caesura','svg')],Fm([0xE4C0,0xE52B,0xE520,0xE52C,0xE52D,0xE522,0xE52F,0xE539,0xE534]),[F('cresc.','it'),F('dim.','it'),F('rit.','it'),F('a tempo','it')],
    Fm([0xE4A0,0xE4A2,0xE4A4,0xE4AC,0xE566,0xE56D]),['1','2','3','4','5'].map(function(d){ return F(d,'serif'); }),[F('lunettes','svg')],Fm([0xE047,0xE048]),[F('D.C.','serif'),F('D.S.','serif'),F('Fine','it'),F('simile','it')],
