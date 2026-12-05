@@ -606,12 +606,15 @@ function buildBar(){ var P0=PALETTES[st.palette]||PALETTES.forscore, compact=com
   fx.forEach(function(id){ mk(id,f,true); }); P0.compact.scroll.forEach(function(id){ mk(id,s,true); }); scrollHint(s); }
  else (P0.edge&&st.lefty?P0.wide.map(function(r){ if(r.indexOf('done')<0) return r; var r2=r.filter(function(id){ return id!=='cancel'&&id!=='done'; }); var k=r2.lastIndexOf('sep'); if(r2[k+1]==='grip'&&k===r2.length-2) r2.splice(k,1); r2.splice(1,0,'done','cancel','sep'); return r2; }):P0.wide).forEach(function(r){ var row=document.createElement('div'); row.className='srow'; bar.appendChild(row); r.forEach(function(id){ mk(id,row,false); }); });
  placeBar(); syncBar(); }
-function placeBar(){ var compact=compactMQ.matches; bar.style.top=''; bar.style.bottom=''; if(compact&&st.barYc!=null){ bar.style.top=Math.max(6,Math.min(innerHeight-bar.offsetHeight-6,st.barYc*innerHeight))+'px'; bar.style.bottom='auto'; return; }
- if(!compact&&st.barY==null){ bar.style.top='0px'; bar.style.bottom='auto'; }
- if(!compact&&st.barY!=null){ bar.style.top=Math.max(6,Math.min(innerHeight-bar.offsetHeight-6,st.barY*innerHeight))+'px'; bar.style.bottom='auto'; } }
+// la barre reste dans la zone blanche de la partition : ni sur les boutons du haut (Modifier, Listes, Carnet), ni sur la jauge et le lecteur en bas
+function barZone(){ var r=sc.getBoundingClientRect(), t=Math.max(0,r.top)+4, b=Math.min(innerHeight,r.bottom)-4; if(b-t<bar.offsetHeight+8){ t=4; b=innerHeight-4; } return [t,b]; }
+function clampBarY(y){ var z=barZone(); return Math.max(z[0],Math.min(z[1]-bar.offsetHeight,y)); }
+function placeBar(){ var compact=compactMQ.matches, v=compact?st.barYc:st.barY, z=barZone(); bar.style.bottom='auto';
+ bar.style.top=clampBarY(v!=null?v*innerHeight:(compact&&!st.top?z[1]-bar.offsetHeight:z[0]))+'px'; }
+window.addEventListener('resize',function(){ if(bar.style.display!=='none') placeBar(); });
 function gripify(b){ var y0=null, t0=0;
  b.addEventListener('pointerdown',function(e){ e.preventDefault(); e.stopPropagation(); y0=e.clientY; t0=bar.getBoundingClientRect().top; try{ b.setPointerCapture(e.pointerId); }catch(_){} });
- b.addEventListener('pointermove',function(e){ if(y0==null) return; var y=Math.max(6,Math.min(innerHeight-bar.offsetHeight-6,t0+e.clientY-y0)); bar.style.top=y+'px'; bar.style.bottom='auto'; });
+ b.addEventListener('pointermove',function(e){ if(y0==null) return; var y=clampBarY(t0+e.clientY-y0); bar.style.top=y+'px'; bar.style.bottom='auto'; });
  ['pointerup','pointercancel'].forEach(function(t){ b.addEventListener(t,function(){ if(y0==null) return; y0=null; var v=parseFloat(bar.style.top)/innerHeight; if(compactMQ.matches) st.barYc=v; else st.barY=v; savePrefs(); }); }); }
 function pageBy(d){ sc.scrollTop+=d*sc.clientHeight*0.85/KV; }
 function toolBtn(t,b,pop,render){ if(st.tool===t&&st.mode==='ann'&&pop){ if(pop.classList.contains('on')){ closePops(); return; } if(render) render(); openPop(pop,b); return; } setTool(t); }
@@ -693,7 +696,7 @@ pops.more.addEventListener('click',function(e){ var b=e.target.closest('button')
   l.href=u; l.download='annotations-'+(document.title||'partition').replace(/[^\w\-]+/g,'_').slice(0,40)+'.json'; document.body.appendChild(l); l.click(); setTimeout(function(){ URL.revokeObjectURL(u); l.remove(); },1000); toast('Fichier d\'annotations téléchargé.'); }
  if(a==='copy'){ var txt=JSON.stringify(exportData()); (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(function(){ toast('Annotations copiées dans le presse-papiers.'); },function(){ prompt('Copiez ce texte :',txt); }); }
  if(a==='imp'){ impIn.click(); }
- if(a==='pos'){ st.top=!st.top; st.barY=null; place2(); buildBar(); savePrefs(); b.textContent=st.top?'Mettre la palette en bas de l\'écran':'Mettre la palette en haut de l\'écran'; closePops(); }
+ if(a==='pos'){ st.top=!st.top; st.barY=null; st.barYc=null; place2(); buildBar(); savePrefs(); b.textContent=st.top?'Mettre la palette en bas de l\'écran':'Mettre la palette en haut de l\'écran'; closePops(); }
  if(a==='inst'){ st.instant=!st.instant; savePrefs(); b.textContent='Stylet : annotation instantanée '+(st.instant?'activée':'désactivée'); }
  if(a==='close'){ closePops(); api.toggle(); }
  if(a==='rescan'){ closePops(); delete maps[sig()]; delete mcache[sig()]; saveMaps(); MAP=null; draw(); relayout(true); } });
