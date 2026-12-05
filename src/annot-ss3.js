@@ -1392,6 +1392,7 @@ window.addEventListener('pointerdown',function(e){
   if(e.pointerType==='pen'&&st.instant){ enterAnn(true); }
   else { if(false&&e.pointerType==='touch'&&!lp){ lp={id:e.pointerId,x:e.clientX,y:e.clientY,t:setTimeout(function(){ var id=lp&&lp.id; lp=null; enterAnn(false); if(id!=null) mine[id]='ign'; },600)}; } return; }
  }
+ if(st.auto&&e.pointerType==='touch'){ if(cur){ swallow(e); mine[e.pointerId]='ign'; return; } exitAnn(true); return; } // barre fermée : le doigt valide tout de suite et rend la main à Soundslice (défilement, pincement = vrai zoom de mise en page)
  swallow(e); closePops(); clearTimeout(autoT);
  if(e.pointerType==='pen'){ if(!st.penSess||st.fingerDraw){ st.penSess=true; st.fingerDraw=false; syncBar(); } mine[e.pointerId]=1; cancelCur(); startTool(e); return; } // stylet : la main barrée apparaît et s'active
  if(e.pointerType!=='touch'){ mine[e.pointerId]=1; startTool(e); return; }
@@ -1441,7 +1442,7 @@ window.addEventListener('pointerup',up,true); window.addEventListener('pointerca
 ['gesturestart','gesturechange','gestureend'].forEach(function(t){
  window.addEventListener(t,function(e){ if(st.mode==='ann'&&onScore(e)) swallow(e); },{capture:true,passive:false}); });
 // ordinateur : pincer sur le pavé tactile (ou Ctrl + molette) = loupe
-window.addEventListener('wheel',function(e){ if(st.mode!=='ann'||!onScore(e)||!e.ctrlKey) return; swallow(e); zoomAt(e.clientX,e.clientY,Z.s*Math.exp(-e.deltaY*0.01)); },{capture:true,passive:false});
+window.addEventListener('wheel',function(e){ if(st.mode==='ann'&&st.auto&&!cur&&onScore(e)){ exitAnn(true); return; } if(st.mode!=='ann'||!onScore(e)||!e.ctrlKey) return; swallow(e); zoomAt(e.clientX,e.clientY,Z.s*Math.exp(-e.deltaY*0.01)); },{capture:true,passive:false});
 document.addEventListener('pointerdown',function(e){ if(ours(e)&&e.target.closest('#ssa3')){ st.auto=false; clearTimeout(autoT); } },true);
 document.addEventListener('keydown',function(e){ if(!api||api.dead||st.hidden) return; var t=e.target; if(t&&(t.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(t.tagName))) return;
  var k=e.key.toLowerCase();
