@@ -552,7 +552,7 @@ var CTL_DEF={
  layersN:{html:function(){ return '<span class="lyi">'+ico('layers')+'<b class="ssa3ln"></b></span><span class="lyn"></span>'; },tip:'Calques',fn:function(b){ if(pops.layers.classList.contains('on')){ closePops(); return; } renderLayers(); openPop(pops.layers,b); }},
  more:{ico:'more',tip:'Plus : masquer, exporter, importer, analyser à nouveau',fn:function(b){ if(pops.more.classList.contains('on')){ closePops(); return; } renderMorePal(); openPop(pops.more,b); }},
  grip:{ico:'grip',tip:'Faire glisser pour déplacer la palette',cls:'grip',grip:true}, info:{info:true},
- hand:{html:function(){ return handIco(); },tip:'Stylet seul : le doigt fait défiler et zoome. Touchez pour écrire aussi au doigt.',fn:function(b){ st.fingerDraw=!st.fingerDraw; savePrefs(); syncBar(); toast(st.fingerDraw?'Le doigt écrit aussi.':'Stylet seul : un doigt fait défiler, deux doigts zooment.',2200); }},
+ hand:{html:function(){ return handIco(); },tip:'Stylet seul : le doigt fait défiler et zoome. Touchez pour écrire aussi au doigt.',fn:function(b){ st.fingerDraw=!st.fingerDraw; syncBar(); toast(st.fingerDraw?'Le doigt écrit aussi.':'Stylet seul : un doigt fait défiler, deux doigts zooment.',2200); }},
  title:{html:function(){ return '<span id="ssa3tt"></span>'; },tip:'Calques',cls:'ttl',fn:function(b){ if(pops.layers.classList.contains('on')){ closePops(); return; } renderLayers(); openPop(pops.layers,b); }}};
 function docTitle(){ return (document.title||'Partition').replace(/\s*[|·–-]\s*Soundslice\s*$/i,'').trim(); }
 function F(g,k){ return STAMPS.filter(function(x){ return x[0]===g&&(!k||x[1]===k); })[0]||[g,k||'g']; }
@@ -1123,7 +1123,7 @@ var TOUR=[
  {k:'presets',sc:'presets',t:'Crayons et surligneurs',x:'Touchez un crayon pour écrire. Touchez-le une 2ᵉ fois pour régler sa couleur, sa taille et sa transparence. Appui long puis glisser : changer l’ordre. Le 1er crayon est celui du stylet quand la barre est fermée. Les flèches ‹ › signalent d’autres crayons : faites glisser la rangée.',g:'long'},
  {t:'Écrire',sc:'draw',x:'Un doigt ou le stylet écrit sur la partition. Avec l’Apple Pencil, il suffit de toucher la partition, même barre fermée : le 1ᵉʳ crayon est utilisé, et l’annotation s’enregistre seule après une courte pause.',m:'Cliquez et faites glisser pour écrire.',g:'draw'},
  {t:'Agrandir et se déplacer',sc:'pinch',x:'Deux doigts : pincez pour agrandir, faites glisser pour vous déplacer. Agrandissez pour écrire finement, puis revenez à la vue d’ensemble pour jouer.',m:'Pincez sur le pavé tactile, ou Ctrl + molette, pour agrandir.',g:'pinch'},
- {k:'hand',sc:'hand',t:'Stylet seul',x:'Dès que vous utilisez le stylet, la main barrée apparaît : seul le stylet écrit, un doigt fait défiler la partition et deux doigts zooment. Touchez la main pour écrire aussi au doigt.',g:'pan2'},
+ {k:'hand',sc:'hand',t:'Stylet seul',x:'Dès que vous écrivez au stylet, la main barrée apparaît et s’active : seul le stylet écrit, un doigt fait défiler la partition et deux doigts zooment. Touchez la main pour écrire au doigt ; elle se réactive dès que vous reprenez le stylet.',g:'pan2'},
  {k:'stamp',tip:'stamp',sc:'stamp',t:'Tampons',x:'1ᵉʳ toucher : le dernier tampon choisi. 2ᵉ toucher : la palette (glissez vers la gauche ou la droite pour changer de collection). Le tampon se pose quand vous levez le doigt ; faites glisser un tampon posé pour le déplacer.',g:'tap'},
  {k:'shape',tip:'shape',sc:'shape',t:'Formes',x:'Tracez du point de départ au point d’arrivée : liaison, soufflet, portée, barre de reprise (les deux points se placent du côté où le geste se termine).',g:'drag'},
  {k:'text',tip:'text',sc:'text',t:'Texte',x:'Touchez la partition : un repère clignotant montre où le texte sera posé. Touchez un texte existant pour le modifier, faites-le glisser pour le déplacer.',g:'tap'},
@@ -1176,8 +1176,8 @@ function onEnterTour(auto){ var now=Date.now(), last=st.lastAnn||0; st.lastAnn=n
 function enterAnn(auto){ if(st.hidden) return; if(st.mode==='ann'){ if(!auto&&st.auto){ st.auto=false; st.autoPrev=null; clearTimeout(autoT); bar.style.display=''; mini.style.display='none'; placeBar(); syncBar(); } return; }
  st.mode='ann'; st.auto=!!auto;
  if(auto){ st.autoPrev={tool:st.tool,preset:st.preset}; st.tool='draw'; if(st.presets[0]) st.preset=st.presets[0].id; } // stylet : 1er crayon, barre fermée (comme forScore)
- sess=snap(); undoS=[]; redoS=[]; if(!st.visible){ st.visible=true; box.style.display=''; }
- if(!auto){ bar.style.display=''; mini.style.display='none'; } nl.style.cursor='crosshair'; placeBar(); showRuler(); syncBar(); [].forEach.call(bar.querySelectorAll('.strip,div.bs'),function(e){ if(e.__hint) e.__hint(); }); if(!auto&&st.tourDone) toast(st.penSeen&&!st.fingerDraw?'Mode annotation : le stylet écrit, un doigt fait défiler, deux doigts agrandissent. ✓ pour terminer.':'Mode annotation : un doigt dessine, deux doigts agrandissent. ✓ pour terminer.',2500); onEnterTour(auto); }
+ st.penSess=false; st.fingerDraw=false; sess=snap(); undoS=[]; redoS=[]; if(!st.visible){ st.visible=true; box.style.display=''; }
+ if(!auto){ bar.style.display=''; mini.style.display='none'; } nl.style.cursor='crosshair'; placeBar(); showRuler(); syncBar(); [].forEach.call(bar.querySelectorAll('.strip,div.bs'),function(e){ if(e.__hint) e.__hint(); }); if(!auto&&st.tourDone) toast(st.penSess&&!st.fingerDraw?'Mode annotation : le stylet écrit, un doigt fait défiler, deux doigts agrandissent. ✓ pour terminer.':'Mode annotation : un doigt dessine, deux doigts agrandissent. ✓ pour terminer.',2500); onEnterTour(auto); }
 function exitAnn(keep){ if(st.mode!=='ann') return; closeTour(false); hideTip(); clearTimeout(autoT); cancelCur(); if(txtEd){ if(keep) commitText(); else closeText(); } if(!keep&&sess) restoreSnap(sess);
  sess=null; undoS=[]; redoS=[]; st.mode='read'; st.auto=false; if(st.autoPrev){ st.tool=st.autoPrev.tool; st.preset=st.autoPrev.preset; st.autoPrev=null; } Object.keys(P).forEach(function(k){ delete P[k]; }); gest=null; pan=null; pend=null;
  setZ(1,0,0); clearSel(); pops.stamp.classList.remove('on'); pops.shape.classList.remove('on'); showRuler(); draw(); nl.style.cursor=''; bar.style.display='none'; mini.style.display=st.hidden?'none':'flex'; placeMini(); closePops(); syncBar(); }
@@ -1188,7 +1188,7 @@ function cancelAnn(b){ if(!sess||snap()===sess||st.noAsk||!b){ exitAnn(false); r
 pops.cancel.addEventListener('click',function(e){ var x=e.target.closest('button'); if(!x) return; var al=pops.cancel.querySelector('input').checked; closePops();
  if(x.dataset.a==='drop'){ if(al){ st.noAsk=1; savePrefs(); } exitAnn(false); } });
 function handIco(){ return '<svg class="i" viewBox="0 0 24 24"><path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11M11 10.5V4.5a1.5 1.5 0 0 1 3 0V11M14 10.5V6a1.5 1.5 0 0 1 3 0v6M17 10.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-2.7L4.3 15.6a1.6 1.6 0 0 1 2.6-1.8L8 15"/>'+(st.fingerDraw?'':'<path d="M3 3l18 18"/>')+'</svg>'; }
-function syncBar(){ if(!CTL) return; HINTS.forEach(function(f){ setTimeout(f,0); }); (CTL.hand||[]).forEach(function(b){ b.style.display=st.penSeen?'':'none'; b.innerHTML=handIco(); b.title=st.fingerDraw?'Le doigt écrit. Touchez pour réserver l’écriture au stylet.':'Stylet seul : le doigt fait défiler et zoome. Touchez pour écrire aussi au doigt.'; b.setAttribute('aria-pressed',st.fingerDraw?'false':'true'); });
+function syncBar(){ if(!CTL) return; HINTS.forEach(function(f){ setTimeout(f,0); }); (CTL.hand||[]).forEach(function(b){ b.style.display=st.penSess?'':'none'; b.innerHTML=handIco(); b.title=st.fingerDraw?'Le doigt écrit. Touchez pour réserver l’écriture au stylet.':'Stylet seul : le doigt fait défiler et zoome. Touchez pour écrire aussi au doigt.'; b.setAttribute('aria-pressed',st.fingerDraw?'false':'true'); });
  var pr=function(id,on){ (CTL[id]||[]).forEach(function(b){ b.setAttribute('aria-pressed',!!on); }); };
  ['stamp','shape','select','text','eraser'].forEach(function(k){ pr(k,st.tool===k); }); pr('ruler',st.ruler); pr('anch',st.anch);
  if(CTL.presets) [].forEach.call(CTL.presets.children,function(b){ b.setAttribute('aria-pressed',st.tool==='draw'&&b.dataset.id===st.preset); });
@@ -1374,12 +1374,12 @@ window.addEventListener('pointerdown',function(e){
   else { if(false&&e.pointerType==='touch'&&!lp){ lp={id:e.pointerId,x:e.clientX,y:e.clientY,t:setTimeout(function(){ var id=lp&&lp.id; lp=null; enterAnn(false); if(id!=null) mine[id]='ign'; },600)}; } return; }
  }
  swallow(e); closePops(); clearTimeout(autoT);
- if(e.pointerType==='pen'){ if(!st.penSeen){ st.penSeen=true; savePrefs(); syncBar(); } mine[e.pointerId]=1; cancelCur(); startTool(e); return; }
+ if(e.pointerType==='pen'){ if(!st.penSess||st.fingerDraw){ st.penSess=true; st.fingerDraw=false; syncBar(); } mine[e.pointerId]=1; cancelCur(); startTool(e); return; } // stylet : la main barrée apparaît et s'active
  if(e.pointerType!=='touch'){ mine[e.pointerId]=1; startTool(e); return; }
  mine[e.pointerId]=1; P[e.pointerId]=[e.clientX,e.clientY]; var n=Object.keys(P).length;
  if(n===2){ if(cur&&cur.id!=null&&P[cur.id]){ if(cur.er){ if(cur.erased&&Date.now()-cur.t0<350&&undoS.length){ restoreSnap(undoS.pop()); } cur=null; ring(null,true); } else cancelCur(); } pend=null; pan=null; startGest(); return; }
  if(n>2) return;
- if(st.penSeen&&!st.fingerDraw){ pend=null; pan={id:e.pointerId,x:e.clientX,y:e.clientY,t:Date.now(),m:0}; return; } // stylet seul (main barrée) : un doigt fait défiler, deux doigts zooment
+if(st.penSess&&!st.fingerDraw){ pend=null; pan={id:e.pointerId,x:e.clientX,y:e.clientY,t:Date.now(),m:0}; return; } // stylet seul (main barrée) : un doigt fait défiler, deux doigts zooment
  if(st.tool==='eraser'){ startTool(e); return; } // gomme : un doigt gomme tout de suite (forScore)
  if(MAP&&!scanning){ var p1=pt(e), bx=st.tool==='select'&&sel.length&&selBox();
   if(((st.tool==='stamp'||st.tool==='text')&&hitObj(p1))||(bx&&p1[0]>=bx[0]&&p1[0]<=bx[2]&&p1[1]>=bx[1]&&p1[1]<=bx[3])){ startTool(e); return; } } // toucher un symbole, un texte ou la sélection : on le fait glisser
