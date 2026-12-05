@@ -1130,7 +1130,8 @@ function onEnterTour(auto){ var now=Date.now(), last=st.lastAnn||0; st.lastAnn=n
   tipEl.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; hideTip(); if(b.dataset.a==='tour') startTour(); }); },500); } }
 function enterAnn(auto){ if(st.hidden) return; if(st.mode==='ann'){ if(!auto&&st.auto){ st.auto=false; st.autoPrev=null; clearTimeout(autoT); bar.style.display=''; mini.style.display='none'; placeBar(); syncBar(); } return; }
  st.mode='ann'; st.auto=!!auto;
- if(auto){ st.autoPrev={tool:st.tool,preset:st.preset}; st.tool='draw'; if(st.presets[0]) st.preset=st.presets[0].id; } // stylet : 1er crayon, barre fermée (comme forScore) sess=snap(); undoS=[]; redoS=[]; if(!st.visible){ st.visible=true; box.style.display=''; }
+ if(auto){ st.autoPrev={tool:st.tool,preset:st.preset}; st.tool='draw'; if(st.presets[0]) st.preset=st.presets[0].id; } // stylet : 1er crayon, barre fermée (comme forScore)
+ sess=snap(); undoS=[]; redoS=[]; if(!st.visible){ st.visible=true; box.style.display=''; }
  if(!auto){ bar.style.display=''; mini.style.display='none'; } nl.style.cursor='crosshair'; placeBar(); showRuler(); syncBar(); [].forEach.call(bar.querySelectorAll('.strip,div.bs'),function(e){ if(e.__hint) e.__hint(); }); if(!auto&&st.tourDone) toast('Mode annotation : un doigt dessine, deux doigts agrandissent. ✓ pour terminer.',2500); onEnterTour(auto); }
 function exitAnn(keep){ if(st.mode!=='ann') return; closeTour(false); hideTip(); clearTimeout(autoT); cancelCur(); if(txtEd){ if(keep) commitText(); else closeText(); } if(!keep&&sess) restoreSnap(sess);
  sess=null; undoS=[]; redoS=[]; st.mode='read'; st.auto=false; if(st.autoPrev){ st.tool=st.autoPrev.tool; st.preset=st.autoPrev.preset; st.autoPrev=null; } Object.keys(P).forEach(function(k){ delete P[k]; }); gest=null; pan=null; pend=null;
