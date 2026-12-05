@@ -646,7 +646,7 @@ function importData(d){ if(!d||!d.items){ toast('Ce fichier ne contient pas d\'a
  var ids={}; store.items.forEach(function(it){ ids[it.id]=1; }); var n=0;
  d.items.forEach(function(it){ if(ids[it.id]) return; if(!have[it.layer]) it.layer=store.active; store.items.push(it); n++; });
  save(); draw(); closePops(); toast(n+' annotation'+(n>1?'s':'')+' importée'+(n>1?'s':'')+'.'); }
-function openPop(p,anchorEl){ closePops(); p.classList.add('on'); var r=anchorEl.getBoundingClientRect(), w=p.offsetWidth, h=p.offsetHeight;
+function openPop(p,anchorEl){ closePops(); p.classList.add('on'); var r=anchorEl.getBoundingClientRect(), w=p.offsetWidth, h=p.offsetHeight; var bb=anchorEl.closest&&anchorEl.closest('#ssa3'); if(bb){ var q=bb.getBoundingClientRect(); r={left:r.left,width:r.width,top:q.top,bottom:q.bottom}; }
  p.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px'; p.style.top=((r.top+r.bottom)/2<innerHeight/2?Math.min(innerHeight-h-8,r.bottom+8):Math.max(8,r.top-h-8))+'px'; }
 function closePops(){ Object.keys(pops).forEach(function(k){ if(k!=='text'&&k!=='sel'&&k!=='stamp'&&k!=='shape') pops[k].classList.remove('on'); }); }
 document.addEventListener('pointerdown',function(e){ if(!e.target.closest('.ssa3pop')&&!e.target.closest('#ssa3')) closePops(); },true);
