@@ -441,12 +441,12 @@ var DEF_PRESETS=[{id:'p1',c:'#2b2b2b',w:0.16,op:1},{id:'p2',c:'#d7263d',w:0.24,o
  {id:'p5',c:'#ffd400',w:1.7,op:0.4,hl:1},{id:'p6',c:'#ff5fa2',w:1.7,op:0.35,hl:1}];
 var st={mode:'read', instant:true, tool:'draw', preset:'p1', presets:DEF_PRESETS.slice(), stamp:[String.fromCodePoint(0xE522),'m'], stampS:2.8, stampC:'#1d1d1f', coll:0, stpPos:null, shape:'slurU', shapeW:0.18, shapeC:{}, shapeO:{}, shpPos:null, textS:1, erS:1,
  ruler:false, anch:false, visible:true, palette:'forscore', barY:null, top:false, favC:null, cpTab:'grid'};
-try{ var pref=JSON.parse(localStorage.getItem('ssAnn3:prefs')||'{}'); ['preset','presets','stampS','stampC','coll','stpPos','stpSize','shpSize','shapeC','shapeO','shpPos','shape','shapeW','textS','erS','top','instant','tool','palette','barY','favC','cpTab','pbank','tourDone','tips','lastAnn','selMode','lefty','barYc','noAsk'].forEach(function(k){ if(pref[k]!=null) st[k]=pref[k]; });
+try{ var pref=JSON.parse(localStorage.getItem('ssAnn3:prefs')||'{}'); ['preset','presets','stampS','stampC','coll','stpPos','stpSize','shpSize','shapeC','shapeO','shpPos','shape','shapeW','textS','erS','top','instant','tool','palette','barY','favC','cpTab','pbank','tourDone','tips','lastAnn','selMode','lefty','barYc','noAsk','penSeen','fingerDraw'].forEach(function(k){ if(pref[k]!=null) st[k]=pref[k]; });
  if(pref.stampG){ var sg=STAMPS.filter(function(s){ return s[0]===pref.stampG; })[0]; if(sg) st.stamp=sg; } }catch(e){}
 if(!st.favC) st.favC=['#1d1d1f','#d7263d','#f26a1b','#ffd400','#138a4a','#1f5fd6','#7b3fbf','#ff5fa2'];
 if(st.tool==='pen'||st.tool==='hl') st.tool='draw';
 if(!st.presets||!st.presets.length) st.presets=DEF_PRESETS.slice();
-function savePrefs(){ try{ localStorage.setItem('ssAnn3:prefs',JSON.stringify({preset:st.preset,presets:st.presets,stampS:st.stampS,stampC:st.stampC,coll:st.coll,stpPos:st.stpPos,stampG:st.stamp[0],shape:st.shape,shapeW:st.shapeW,shapeC:st.shapeC,shapeO:st.shapeO,shpPos:st.shpPos,stpSize:st.stpSize,shpSize:st.shpSize,textS:st.textS,erS:st.erS,top:!!st.top,instant:!!st.instant,tool:st.tool,palette:st.palette,barY:st.barY,favC:st.favC,cpTab:st.cpTab,pbank:st.pbank,tourDone:st.tourDone,tips:st.tips,lastAnn:st.lastAnn,selMode:st.selMode,lefty:st.lefty,barYc:st.barYc,noAsk:st.noAsk})); }catch(e){} }
+function savePrefs(){ try{ localStorage.setItem('ssAnn3:prefs',JSON.stringify({preset:st.preset,presets:st.presets,stampS:st.stampS,stampC:st.stampC,coll:st.coll,stpPos:st.stpPos,stampG:st.stamp[0],shape:st.shape,shapeW:st.shapeW,shapeC:st.shapeC,shapeO:st.shapeO,shpPos:st.shpPos,stpSize:st.stpSize,shpSize:st.shpSize,textS:st.textS,erS:st.erS,top:!!st.top,instant:!!st.instant,tool:st.tool,palette:st.palette,barY:st.barY,favC:st.favC,cpTab:st.cpTab,pbank:st.pbank,tourDone:st.tourDone,tips:st.tips,lastAnn:st.lastAnn,selMode:st.selMode,lefty:st.lefty,barYc:st.barYc,noAsk:st.noAsk,penSeen:st.penSeen,fingerDraw:st.fingerDraw})); }catch(e){} }
 function curPreset(){ return st.presets.filter(function(p){ return p.id===st.preset; })[0]||st.presets[0]; }
 function inkColor(){ return curPreset().c; } // couleur des symboles, formes et textes : celle du préréglage choisi
 var ALLSHAPES=[['slurU','Liaison au-dessus'],['slurD','Liaison au-dessous'],['brL','Crochet ouvrant'],['brR','Crochet fermant'],['cresc','Crescendo'],['decresc','Decrescendo'],['line','Trait'],['arrow','Flèche'],['ellipse','Ovale'],['rect','Rectangle'],['staff','Portée'],['repeat','Barre de reprise'],['white','Cache blanc']], SHAPES=ALLSHAPES;
@@ -551,22 +551,23 @@ var CTL_DEF={
  layersN:{html:function(){ return '<span class="lyi">'+ico('layers')+'<b class="ssa3ln"></b></span><span class="lyn"></span>'; },tip:'Calques',fn:function(b){ if(pops.layers.classList.contains('on')){ closePops(); return; } renderLayers(); openPop(pops.layers,b); }},
  more:{ico:'more',tip:'Plus : masquer, exporter, importer, analyser à nouveau',fn:function(b){ if(pops.more.classList.contains('on')){ closePops(); return; } renderMorePal(); openPop(pops.more,b); }},
  grip:{ico:'grip',tip:'Faire glisser pour déplacer la palette',cls:'grip',grip:true}, info:{info:true},
+ hand:{html:function(){ return handIco(); },tip:'Stylet seul : le doigt fait défiler et zoome. Touchez pour écrire aussi au doigt.',fn:function(b){ st.fingerDraw=!st.fingerDraw; savePrefs(); syncBar(); toast(st.fingerDraw?'Le doigt écrit aussi.':'Stylet seul : un doigt fait défiler, deux doigts zooment.',2200); }},
  title:{html:function(){ return '<span id="ssa3tt"></span>'; },tip:'Calques',cls:'ttl',fn:function(b){ if(pops.layers.classList.contains('on')){ closePops(); return; } renderLayers(); openPop(pops.layers,b); }}};
 function docTitle(){ return (document.title||'Partition').replace(/\s*[|·–-]\s*Soundslice\s*$/i,'').trim(); }
 function F(g,k){ return STAMPS.filter(function(x){ return x[0]===g&&(!k||x[1]===k); })[0]||[g,k||'g']; }
 function Fm(cps){ return cps.map(function(c){ return F(String.fromCodePoint(c),'m'); }); }
 var PALETTES={
  soundslice:{name:'Soundslice',theme:'ss',
-  edge:1, wide:[['grip','stamp','shape','sep','presets','sep','ruler','select','text','eraser','clear','sep','undo','redo','sep','layersN','anch','gap','prev','next','more','sep','cancel','done','grip']],
-  compact:{fixed:['cancel','done','grip'],scroll:['stamp','shape','presets','sep','ruler','select','text','eraser','sep','undo','layersN','anch','more','prev','next']},
+  edge:1, wide:[['grip','layersN','anch','gap','hand','prev','next','more','sep','cancel','done','grip'],['stamp','shape','sep','presets','sep','ruler','select','text','eraser','clear','sep','undo','redo']],
+  compact:{fixed:['cancel','done','grip'],scroll:['stamp','shape','presets','sep','ruler','select','text','eraser','sep','undo','layersN','anch','hand','more','prev','next']},
   coll:[{name:'Tampons',items:Fm([0xE260,0xE262,0xE261,0xE4CE]).concat([F('caesura','svg')],Fm([0xE4C0,0xE52B,0xE520,0xE52C,0xE52D,0xE522,0xE52F,0xE539,0xE534]),[F('cresc.','it'),F('dim.','it'),F('rit.','it'),F('a tempo','it')],
    Fm([0xE4A0,0xE4A2,0xE4A4,0xE4AC,0xE566,0xE56D]),['1','2','3','4','5'].map(function(d){ return F(d,'serif'); }),[F('lunettes','svg')],Fm([0xE047,0xE048]),[F('D.C.','serif'),F('D.S.','serif'),F('Fine','it'),F('simile','it')],
    [F('plus','svg'),F('harm','svg')],Fm([0xE612,0xE610,0xE567]),[F('✓','g')])}],
   shapes:['slurU','slurD','cresc','decresc','staff','repeat'],
   presets:[{id:'s1',c:'#1d1d1f',w:0.16,op:1},{id:'s2',c:'#1f5fd6',w:0.24,op:1},{id:'s3',c:'#d7263d',w:0.24,op:1},{id:'s4',c:'#ffd400',w:1.7,op:0.4,hl:1},{id:'s5',c:'#ff5fa2',w:1.7,op:0.35,hl:1}]},
  forscore:{name:'forScore',
-  wide:[['grip','cancel','gap','title','info','gap','prev','next','done','more','grip'],['stamp','shape','sep','presets','addPreset','sep','ruler','select','text','eraser','clear','sep','undo','redo','sep','layers','anch']],
-  compact:{fixed:['grip','done','cancel'],scroll:['stamp','shape','presets','addPreset','sep','ruler','select','text','eraser','sep','undo','layers','anch','more','prev','next','info']}}};
+  wide:[['grip','cancel','gap','title','info','gap','hand','prev','next','done','more','grip'],['stamp','shape','sep','presets','addPreset','sep','ruler','select','text','eraser','clear','sep','undo','redo','sep','layers','anch']],
+  compact:{fixed:['grip','done','cancel'],scroll:['stamp','shape','presets','addPreset','sep','ruler','select','text','eraser','sep','undo','layers','anch','hand','more','prev','next','info']}}};
 var PAL_SOON=[['piascore','Piascore'],['newzik','Newzik'],['perso','Personnalisée']];
 function applyPalette(){ var P=PALETTES[st.palette]||PALETTES.forscore; COLL=P.coll||ALLCOLL; SHAPES=P.shapes?ALLSHAPES.filter(function(q){ return P.shapes.indexOf(q[0])>=0; }):ALLSHAPES;
  if(!COLL[st.coll]) st.coll=0; if(!SHAPES.some(function(q){ return q[0]===st.shape; })) st.shape=SHAPES[0][0];
@@ -603,7 +604,7 @@ function buildBar(){ var P0=PALETTES[st.palette]||PALETTES.forscore, compact=com
  if(compact){ var f=document.createElement('div'); f.className='bf'; var s=document.createElement('div'); s.className='bs'; bar.appendChild(f); bar.appendChild(s);
   var fx=P0.compact.fixed.slice(), right=P0.edge&&!st.lefty; if(P0.edge&&st.lefty) fx.reverse(); if(right){ bar.insertBefore(s,f); }
   fx.forEach(function(id){ mk(id,f,true); }); P0.compact.scroll.forEach(function(id){ mk(id,s,true); }); scrollHint(s); }
- else (P0.edge&&st.lefty?P0.wide.map(function(r){ var r2=r.filter(function(id){ return id!=='cancel'&&id!=='done'; }); var k=r2.lastIndexOf('sep'); if(r2[k+1]==='grip'&&k===r2.length-2) r2.splice(k,1); r2.splice(1,0,'done','cancel','sep'); return r2; }):P0.wide).forEach(function(r){ var row=document.createElement('div'); row.className='srow'; bar.appendChild(row); r.forEach(function(id){ mk(id,row,false); }); });
+ else (P0.edge&&st.lefty?P0.wide.map(function(r){ if(r.indexOf('done')<0) return r; var r2=r.filter(function(id){ return id!=='cancel'&&id!=='done'; }); var k=r2.lastIndexOf('sep'); if(r2[k+1]==='grip'&&k===r2.length-2) r2.splice(k,1); r2.splice(1,0,'done','cancel','sep'); return r2; }):P0.wide).forEach(function(r){ var row=document.createElement('div'); row.className='srow'; bar.appendChild(row); r.forEach(function(id){ mk(id,row,false); }); });
  placeBar(); syncBar(); }
 function placeBar(){ var compact=compactMQ.matches; bar.style.top=''; bar.style.bottom=''; if(compact&&st.barYc!=null){ bar.style.top=Math.max(6,Math.min(innerHeight-bar.offsetHeight-6,st.barYc*innerHeight))+'px'; bar.style.bottom='auto'; return; }
  if(!compact&&st.barY==null){ bar.style.top='0px'; bar.style.bottom='auto'; }
@@ -1079,6 +1080,7 @@ var TOUR=[
  {k:'presets',t:'Crayons et surligneurs',x:'Touchez un crayon pour écrire. Touchez-le une 2ᵉ fois pour régler sa couleur, sa taille et sa transparence. Appui long puis glisser : changer l’ordre. Le 1er crayon est celui du stylet quand la barre est fermée. Les flèches ‹ › signalent d’autres crayons : faites glisser la rangée.',g:'long'},
  {t:'Écrire',x:'Un doigt ou le stylet écrit sur la partition. Avec l’Apple Pencil, il suffit de toucher la partition, même barre fermée : le 1ᵉʳ crayon est utilisé, et l’annotation s’enregistre seule après une courte pause.',m:'Cliquez et faites glisser pour écrire.',g:'draw'},
  {t:'Agrandir et se déplacer',x:'Deux doigts : pincez pour agrandir, faites glisser pour vous déplacer. Agrandissez pour écrire finement, puis revenez à la vue d’ensemble pour jouer.',m:'Pincez sur le pavé tactile, ou Ctrl + molette, pour agrandir.',g:'pinch'},
+ {k:'hand',t:'Stylet seul',x:'Dès que vous utilisez le stylet, la main barrée apparaît : seul le stylet écrit, un doigt fait défiler la partition et deux doigts zooment. Touchez la main pour écrire aussi au doigt.',g:'pan2'},
  {k:'stamp',tip:'stamp',t:'Tampons',x:'1ᵉʳ toucher : le dernier tampon choisi. 2ᵉ toucher : la palette (glissez vers la gauche ou la droite pour changer de collection). Le tampon se pose quand vous levez le doigt ; faites glisser un tampon posé pour le déplacer.',g:'tap'},
  {k:'shape',tip:'shape',t:'Formes',x:'Tracez du point de départ au point d’arrivée : liaison, soufflet, portée, barre de reprise (les deux points se placent du côté où le geste se termine).',g:'drag'},
  {k:'text',tip:'text',t:'Texte',x:'Touchez la partition : un repère clignotant montre où le texte sera posé. Touchez un texte existant pour le modifier, faites-le glisser pour le déplacer.',g:'tap'},
@@ -1142,7 +1144,8 @@ function cancelAnn(b){ if(!sess||snap()===sess||st.noAsk||!b){ exitAnn(false); r
  pops.cancel.innerHTML='<div class="cq">Êtes-vous sûr ?</div><label class="ca"><span>Toujours</span><input type="checkbox"><i></i></label><button data-a="drop" class="cd">Ne pas enregistrer</button><button data-a="keep" class="cc">Continuer</button>'; openPop(pops.cancel,b); }
 pops.cancel.addEventListener('click',function(e){ var x=e.target.closest('button'); if(!x) return; var al=pops.cancel.querySelector('input').checked; closePops();
  if(x.dataset.a==='drop'){ if(al){ st.noAsk=1; savePrefs(); } exitAnn(false); } });
-function syncBar(){ if(!CTL) return; HINTS.forEach(function(f){ setTimeout(f,0); });
+function handIco(){ return '<svg class="i" viewBox="0 0 24 24"><path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11M11 10.5V4.5a1.5 1.5 0 0 1 3 0V11M14 10.5V6a1.5 1.5 0 0 1 3 0v6M17 10.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-2.7L4.3 15.6a1.6 1.6 0 0 1 2.6-1.8L8 15"/>'+(st.fingerDraw?'':'<path d="M3 3l18 18"/>')+'</svg>'; }
+function syncBar(){ if(!CTL) return; HINTS.forEach(function(f){ setTimeout(f,0); }); (CTL.hand||[]).forEach(function(b){ b.style.display=st.penSeen?'':'none'; b.innerHTML=handIco(); b.title=st.fingerDraw?'Le doigt écrit. Touchez pour réserver l’écriture au stylet.':'Stylet seul : le doigt fait défiler et zoome. Touchez pour écrire aussi au doigt.'; b.setAttribute('aria-pressed',st.fingerDraw?'false':'true'); });
  var pr=function(id,on){ (CTL[id]||[]).forEach(function(b){ b.setAttribute('aria-pressed',!!on); }); };
  ['stamp','shape','select','text','eraser'].forEach(function(k){ pr(k,st.tool===k); }); pr('ruler',st.ruler); pr('anch',st.anch);
  if(CTL.presets) [].forEach.call(CTL.presets.children,function(b){ b.setAttribute('aria-pressed',st.tool==='draw'&&b.dataset.id===st.preset); });
@@ -1328,11 +1331,12 @@ window.addEventListener('pointerdown',function(e){
   else { if(false&&e.pointerType==='touch'&&!lp){ lp={id:e.pointerId,x:e.clientX,y:e.clientY,t:setTimeout(function(){ var id=lp&&lp.id; lp=null; enterAnn(false); if(id!=null) mine[id]='ign'; },600)}; } return; }
  }
  swallow(e); closePops(); clearTimeout(autoT);
- if(e.pointerType==='pen'){ st.penSeen=true; mine[e.pointerId]=1; cancelCur(); startTool(e); return; }
+ if(e.pointerType==='pen'){ if(!st.penSeen){ st.penSeen=true; savePrefs(); syncBar(); } mine[e.pointerId]=1; cancelCur(); startTool(e); return; }
  if(e.pointerType!=='touch'){ mine[e.pointerId]=1; startTool(e); return; }
  mine[e.pointerId]=1; P[e.pointerId]=[e.clientX,e.clientY]; var n=Object.keys(P).length;
  if(n===2){ if(cur&&cur.id!=null&&P[cur.id]){ if(cur.er){ if(cur.erased&&Date.now()-cur.t0<350&&undoS.length){ restoreSnap(undoS.pop()); } cur=null; ring(null,true); } else cancelCur(); } pend=null; pan=null; startGest(); return; }
  if(n>2) return;
+ if(st.penSeen&&!st.fingerDraw){ pend=null; pan={id:e.pointerId,x:e.clientX,y:e.clientY,t:Date.now(),m:0}; return; } // stylet seul (main barrée) : un doigt fait défiler, deux doigts zooment
  if(st.tool==='eraser'){ startTool(e); return; } // gomme : un doigt gomme tout de suite (forScore)
  if(MAP&&!scanning){ var p1=pt(e), bx=st.tool==='select'&&sel.length&&selBox();
   if(((st.tool==='stamp'||st.tool==='text')&&hitObj(p1))||(bx&&p1[0]>=bx[0]&&p1[0]<=bx[2]&&p1[1]>=bx[1]&&p1[1]<=bx[3])){ startTool(e); return; } } // toucher un symbole, un texte ou la sélection : on le fait glisser
