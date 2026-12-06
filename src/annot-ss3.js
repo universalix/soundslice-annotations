@@ -1152,10 +1152,18 @@ function pCloud(strokes){ var pts=[]; strokes.forEach(function(S,id){ S.forEach(
  while(out.length<PN) out.push({x:pts[pts.length-1].x,y:pts[pts.length-1].y}); out.length=PN;
  var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; out.forEach(function(p){ x0=Math.min(x0,p.x); y0=Math.min(y0,p.y); x1=Math.max(x1,p.x); y1=Math.max(y1,p.y); }); var sz=Math.max(x1-x0,y1-y0)||1, cx=0, cy=0;
  out.forEach(function(p){ p.x=(p.x-x0)/sz; p.y=(p.y-y0)/sz; cx+=p.x; cy+=p.y; }); cx/=PN; cy/=PN; out.forEach(function(p){ p.x-=cx; p.y-=cy; }); out.ar=(x1-x0)/((y1-y0)||1e-6); return out; }
-function cdist(A,B,s){ var m=new Array(PN), sum=0, i=s; do { var md=1e9, k=-1; for(var j=0;j<PN;j++){ if(m[j]) continue; var d=Math.hypot(A[i].x-B[j].x,A[i].y-B[j].y); if(d<md){ md=d; k=j; } } m[k]=1; sum+=(1-((i-s+PN)%PN)/PN)*md; i=(i+1)%PN; } while(i!==s); return sum; }
-function pMatch(A,B){ var step=Math.floor(Math.pow(PN,0.5)), best=1e9; for(var i=0;i<PN;i+=step) best=Math.min(best,cdist(A,B,i),cdist(B,A,i)); return best*(1+1.5*Math.abs(Math.log(A.ar/B.ar))); }
+// accélérations de $Q (Vatavu, Anthony, Wobbrock 2018) : table des plus proches voisins, borne inférieure, abandon précoce
+var QM=24;
+function qCell(p){ var gx=Math.max(0,Math.min(QM-1,Math.round((p.x+1)/2*(QM-1)))), gy=Math.max(0,Math.min(QM-1,Math.round((p.y+1)/2*(QM-1)))); return gx*QM+gy; }
+function qLut(C){ if(C.lut) return C.lut; var L=new Int16Array(QM*QM); for(var gx=0;gx<QM;gx++) for(var gy=0;gy<QM;gy++){ var x=gx/(QM-1)*2-1, y=gy/(QM-1)*2-1, b=0, bd=1e9; for(var k=0;k<C.length;k++){ var d=(C[k].x-x)*(C[k].x-x)+(C[k].y-y)*(C[k].y-y); if(d<bd){ bd=d; b=k; } } L[gx*QM+gy]=b; } C.lut=L; return L; }
+function qNN(A,B){ var L=qLut(B), o=new Float64Array(PN); for(var i=0;i<PN;i++){ var q=B[L[qCell(A[i])]]; o[i]=Math.hypot(A[i].x-q.x,A[i].y-q.y); } return o; }
+function cdist(A,B,s,lim){ var m=new Uint8Array(PN), sum=0, i=s; do { var md=1e9, k=-1; for(var j=0;j<PN;j++){ if(m[j]) continue; var d=Math.hypot(A[i].x-B[j].x,A[i].y-B[j].y); if(d<md){ md=d; k=j; } } m[k]=1; sum+=(1-((i-s+PN)%PN)/PN)*md; if(sum>=lim) return sum; i=(i+1)%PN; } while(i!==s); return sum; }
+function pMatch(A,B,lim){ var pen=1+1.5*Math.abs(Math.log(A.ar/B.ar)), best=(lim==null?1e9:lim/pen), step=Math.floor(Math.pow(PN,0.5)), nA=qNN(A,B), nB=qNN(B,A);
+ for(var s=0;s<PN;s+=step){ var la=0, lb=0; for(var i=0;i<PN;i++){ var w=1-((i-s+PN)%PN)/PN; la+=w*nA[i]; lb+=w*nB[i]; }
+  if(la<best) best=Math.min(best,cdist(A,B,s,best)); if(lb<best) best=Math.min(best,cdist(B,A,s,best)); }
+ return best*pen; }
 var DYNT=null; function dynTemplates(user){ var T=[]; DYN.forEach(function(d){ var U=user&&user[d[0]]||[]; U.forEach(function(S){ var c=pCloud(S); if(c) T.push({n:d[0],c:c,u:1}); }); if(!U.length) wordVariants(d[0]).forEach(function(S){ var c=pCloud(S); if(c) T.push({n:d[0],c:c}); }); }); return T; }
-function dynRecog(strokes,T){ var C=pCloud(strokes); if(!C) return null; var M={}; T.forEach(function(t){ var d=pMatch(C,t.c); if(!M[t.n]||d<M[t.n].d) M[t.n]={n:t.n,d:d,u:t.u}; }); var L=Object.keys(M).map(function(k){ return M[k]; }).sort(function(a,b){ return a.d-b.d; }); if(!L.length) return null; var r=L[0]; r.d2=L[1]?L[1].d:1e9; return r; }
+function dynRecog(strokes,T){ var C=pCloud(strokes); if(!C) return null; var M={}; var gb=1e9; T.forEach(function(t){ var d=pMatch(C,t.c,Math.min(M[t.n]?M[t.n].d:1e9,gb*1.2)); if(!M[t.n]||d<M[t.n].d) M[t.n]={n:t.n,d:d,u:t.u}; if(d<gb) gb=d; }); var L=Object.keys(M).map(function(k){ return M[k]; }).sort(function(a,b){ return a.d-b.d; }); if(!L.length) return null; var r=L[0]; r.d2=L[1]?L[1].d:1e9; return r; }
 // ---- lecture lettre par lettre (écriture script : on lève le stylet entre les lettres) ----
 var LV={ // variantes supplémentaires de lettres seules (hauteur d'x = 1, ligne de base y = 1)
  p:[{s:[[[0.1,0],[0.1,1.7]],arcP(0.38,0.45,0.28,0.42,270,630,14)]},{s:[[[0.15,0],[0,1.6]],arcP(0.4,0.5,0.32,0.45,180,500,14)]},{s:[[[0.1,1.7],[0.12,0]].concat(arcP(0.4,0.48,0.3,0.44,180,520,14))]}],
@@ -1182,7 +1190,7 @@ function pfFeat(S){ var B=sbox([].concat.apply([],S)), H=B[3]-B[1]||1, bar=false
  S.forEach(function(P){ var b=sbox(P), w=b[2]-b[0], h=b[3]-b[1]; if(w>0.2*H&&w<1.1*H&&h<0.3*w) bar=true; // trait court et couché : la barre du f
   for(var i=0;i<P.length;i++){ var L=0; for(var j=i+1;j<P.length;j++){ L+=Math.hypot(P[j][0]-P[j-1][0],P[j][1]-P[j-1][1]); if(L>0.7*H&&Math.hypot(P[j][0]-P[i][0],P[j][1]-P[i][1])<0.12*H){ loop=true; break; } } if(loop) break; } }); // le tracé revient sur lui-même : la panse du p
  return {bar:bar,loop:loop}; }
-function readLetter(S){ var C=pCloud(S); if(!C) return null; var M={}; letterTemplates().forEach(function(t){ var d=pMatch(C,t.c); if(!M[t.n]||d<M[t.n]) M[t.n]=d; });
+function readLetter(S){ var C=pCloud(S); if(!C) return null; var M={}; var gb=1e9; letterTemplates().forEach(function(t){ var d=pMatch(C,t.c,Math.min(M[t.n]||1e9,gb*1.45)); if(!M[t.n]||d<M[t.n]) M[t.n]=d; if(d<gb) gb=d; }); // au-delà, le modèle ne peut ni gagner ni changer la décision
  var L=Object.keys(M).sort(function(a,b){ return M[a]-M[b]; }), n=L[0], d=M[n], d2=M[L[1]];
  if((n==='p'||n==='f')&&(L[1]==='p'||L[1]==='f')){ var F=pfFeat(S); if(F.bar&&!F.loop){ n='f'; d=M.f; d2=M.p; } else if(F.loop&&!F.bar){ n='p'; d=M.p; d2=M.f; } else if(d2<d*1.15) return null; }
  var ok=(d<=1.35&&d2>=d*1.1)||(d<=1.9&&d2>=d*1.4); if((n==='f'||n==='p')&&d>1.0){ var F2=pfFeat(S); if(n==='f'&&!F2.bar) ok=false; if(n==='p'&&!F2.loop) ok=false; } // un f a sa barre, un p sa panse (écarte 1, n…) // proche du modèle, ou nettement plus proche que de toute autre lettre
