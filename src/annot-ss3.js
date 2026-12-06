@@ -1130,13 +1130,19 @@ function recog2(Q,P,sp){ // soufflet tracé en deux traits
 // ---- reconnaissance des nuances écrites ($P : nuage de points, ordre et sens des traits indifférents) ----
 var DYN=[['p',0xE520],['pp',0xE52B],['mp',0xE52C],['mf',0xE52D],['f',0xE522],['ff',0xE52F],['sfz',0xE539],['fp',0xE534]];
 function arcP(cx,cy,rx,ry,a0,a1,n){ var o=[]; for(var i=0;i<=n;i++){ var t=(a0+(a1-a0)*i/n)*Math.PI/180; o.push([cx+rx*Math.cos(t),cy+ry*Math.sin(t)]); } return o; }
-var LETTERS={ // hauteur d'x = 1, ligne de base y = 1 ; écriture penchée de nuance
- p:{w:0.8,s:[[[0.2,0],[0.08,0.85],[-0.05,1.7]],arcP(0.42,0.5,0.32,0.46,200,560,16)]},
- m:{w:0.85,s:[[[0,1],[0.03,0.3],[0.1,0.08],[0.22,0.02],[0.3,0.12],[0.3,1],[0.31,0.3],[0.4,0.07],[0.53,0.02],[0.61,0.15],[0.62,0.7],[0.7,1],[0.8,0.95]]]},
- f:{w:0.65,s:[[[0.85,-0.8],[0.72,-0.98],[0.52,-0.92],[0.4,-0.55],[0.28,0.2],[0.14,1.05],[0,1.55],[-0.18,1.68],[-0.3,1.55]],[[-0.05,0.08],[0.62,0.08]]]},
- s:{w:0.6,s:[[[0.55,0.12],[0.38,0],[0.15,0.08],[0.15,0.35],[0.42,0.55],[0.48,0.82],[0.28,1],[0.02,0.9]]]},
- z:{w:0.6,s:[[[0.02,0.05],[0.55,0.05],[0.02,1],[0.55,1],[0.62,1.25]]]}};
-function wordStrokes(w){ var x=0, out=[]; w.split('').forEach(function(ch){ var L=LETTERS[ch]; L.s.forEach(function(S){ out.push(S.map(function(p){ return [p[0]+x,p[1]]; })); }); x+=L.w+0.08; }); return out; }
+var LETTERS={ // hauteur d'x = 1, ligne de base y = 1 ; plusieurs façons d'écrire chaque lettre
+ p:[{w:0.8,s:[[[0.2,0],[0.08,0.85],[-0.05,1.7]],arcP(0.42,0.5,0.32,0.46,200,560,16)]}, // penché, jambe + panse
+    {w:0.75,s:[[[0.1,0],[0.1,1.7]],arcP(0.4,0.48,0.3,0.42,180,540,16)]}, // droit
+    {w:0.85,s:[[[-0.15,0.35],[0.12,0],[0.05,0.9],[0,1.7],[0.02,0.9]].concat(arcP(0.42,0.5,0.34,0.44,190,520,14))]}], // d'un seul trait avec attaque
+ m:[{w:0.85,s:[[[0,1],[0.03,0.3],[0.1,0.08],[0.22,0.02],[0.3,0.12],[0.3,1],[0.31,0.3],[0.4,0.07],[0.53,0.02],[0.61,0.15],[0.62,0.7],[0.7,1],[0.8,0.95]]]},
+    {w:0.8,s:[[[0,0],[0,1]],[[0,0.25],[0.12,0.02],[0.3,0.05],[0.36,0.3],[0.38,1]],[[0.38,0.25],[0.5,0.02],[0.68,0.05],[0.74,0.3],[0.76,1]]]}],
+ f:[{w:0.65,s:[[[0.85,-0.8],[0.72,-0.98],[0.52,-0.92],[0.4,-0.55],[0.28,0.2],[0.14,1.05],[0,1.55],[-0.18,1.68],[-0.3,1.55]],[[-0.05,0.08],[0.62,0.08]]]}, // penché avec crochet et queue
+    {w:0.6,s:[[[0.62,-0.85],[0.45,-1.0],[0.25,-0.9],[0.2,-0.5],[0.2,1]],[[-0.05,0.05],[0.5,0.05]]]}, // droit, d'imprimerie
+    {w:0.7,s:[[[0.75,-0.7],[0.6,-1.0],[0.42,-0.8],[0.3,0.1],[0.18,1.2],[0.05,1.6],[-0.05,1.5],[0.1,1.1],[0.4,0.95]],[[0,0.1],[0.6,0.1]]]}], // cursive, boucle en bas
+ s:[{w:0.6,s:[[[0.55,0.12],[0.38,0],[0.15,0.08],[0.15,0.35],[0.42,0.55],[0.48,0.82],[0.28,1],[0.02,0.9]]]}],
+ z:[{w:0.6,s:[[[0.02,0.05],[0.55,0.05],[0.02,1],[0.55,1],[0.62,1.25]]]}]};
+function wordVariants(w){ var acc=[{x:0,s:[]}]; w.split('').forEach(function(ch){ var n=[]; acc.forEach(function(A){ LETTERS[ch].forEach(function(L){ n.push({x:A.x+L.w+0.08,s:A.s.concat(L.s.map(function(S){ return S.map(function(p){ return [p[0]+A.x,p[1]]; }); }))}); }); }); acc=n; }); return acc.map(function(A){ return A.s; }); }
+function wordStrokes(w){ return wordVariants(w)[0]; }
 var PN=32;
 function pCloud(strokes){ var pts=[]; strokes.forEach(function(S,id){ S.forEach(function(p){ pts.push({x:p[0],y:p[1],id:id}); }); }); if(pts.length<2) return null;
  var L=0; for(var i=1;i<pts.length;i++) if(pts[i].id===pts[i-1].id) L+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y); if(!L) return null;
@@ -1147,22 +1153,23 @@ function pCloud(strokes){ var pts=[]; strokes.forEach(function(S,id){ S.forEach(
  var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; out.forEach(function(p){ x0=Math.min(x0,p.x); y0=Math.min(y0,p.y); x1=Math.max(x1,p.x); y1=Math.max(y1,p.y); }); var sz=Math.max(x1-x0,y1-y0)||1, cx=0, cy=0;
  out.forEach(function(p){ p.x=(p.x-x0)/sz; p.y=(p.y-y0)/sz; cx+=p.x; cy+=p.y; }); cx/=PN; cy/=PN; out.forEach(function(p){ p.x-=cx; p.y-=cy; }); out.ar=(x1-x0)/((y1-y0)||1e-6); return out; }
 function cdist(A,B,s){ var m=new Array(PN), sum=0, i=s; do { var md=1e9, k=-1; for(var j=0;j<PN;j++){ if(m[j]) continue; var d=Math.hypot(A[i].x-B[j].x,A[i].y-B[j].y); if(d<md){ md=d; k=j; } } m[k]=1; sum+=(1-((i-s+PN)%PN)/PN)*md; i=(i+1)%PN; } while(i!==s); return sum; }
-function pMatch(A,B){ var step=Math.floor(Math.pow(PN,0.5)), best=1e9; for(var i=0;i<PN;i+=step) best=Math.min(best,cdist(A,B,i),cdist(B,A,i)); var r=A.ar/B.ar; if(r>1) r=1/r; return best*(r<0.5?1.6:1); }
-var DYNT=null; function dynTemplates(user){ var T=[]; DYN.forEach(function(d){ T.push({n:d[0],c:pCloud(wordStrokes(d[0]))}); (user&&user[d[0]]||[]).forEach(function(S){ var c=pCloud(S); if(c) T.push({n:d[0],c:c,u:1}); }); }); return T; }
-function dynRecog(strokes,T){ var C=pCloud(strokes); if(!C) return null; var best=null, second=null; T.forEach(function(t){ var d=pMatch(C,t.c); if(!best||d<best.d){ if(best&&best.n!==t.n) second=best; best={n:t.n,d:d,u:t.u}; } else if(t.n!==best.n&&(!second||d<second.d)) second={n:t.n,d:d}; }); return best; }
+function pMatch(A,B){ var step=Math.floor(Math.pow(PN,0.5)), best=1e9; for(var i=0;i<PN;i+=step) best=Math.min(best,cdist(A,B,i),cdist(B,A,i)); return best*(1+1.5*Math.abs(Math.log(A.ar/B.ar))); }
+var DYNT=null; function dynTemplates(user){ var T=[]; DYN.forEach(function(d){ var U=user&&user[d[0]]||[]; U.forEach(function(S){ var c=pCloud(S); if(c) T.push({n:d[0],c:c,u:1}); }); if(!U.length) wordVariants(d[0]).forEach(function(S){ var c=pCloud(S); if(c) T.push({n:d[0],c:c}); }); }); return T; }
+function dynRecog(strokes,T){ var C=pCloud(strokes); if(!C) return null; var M={}; T.forEach(function(t){ var d=pMatch(C,t.c); if(!M[t.n]||d<M[t.n].d) M[t.n]={n:t.n,d:d,u:t.u}; }); var L=Object.keys(M).map(function(k){ return M[k]; }).sort(function(a,b){ return a.d-b.d; }); if(!L.length) return null; var r=L[0]; r.d2=L[1]?L[1].d:1e9; return r; }
+var dynMiss=0, dynHinted=0;
 function userDyn(){ try{ return JSON.parse(localStorage.getItem('ssAnn3:dynT')||'{}'); }catch(e){ return {}; } }
 function dynFor(strokes,sp){ var xs=[], ys=[]; strokes.forEach(function(S){ S.forEach(function(q){ xs.push(q[0]); ys.push(q[1]); }); }); var W=Math.max.apply(null,xs)-Math.min.apply(null,xs), H=Math.max.apply(null,ys)-Math.min.apply(null,ys);
- if(H<0.8*sp||H>7*sp||W>12*sp) return null; if(!DYNT) DYNT=dynTemplates(userDyn()); var r=dynRecog(strokes,DYNT); if(!r||r.d>(r.u?1.6:1.5)) return null;
+ if(H<0.8*sp||H>7*sp||W>12*sp) return null; if(!DYNT) DYNT=dynTemplates(userDyn()); var r=dynRecog(strokes,DYNT); if(!r||r.d>(r.u?1.6:1.3)||r.d2<r.d*(r.u?1.05:1.12)){ dynMiss=1; return null; } // en cas de doute, on ne transforme rien
  var g0=DYN.filter(function(x){ return x[0]===r.n; })[0]; return {dyn:String.fromCodePoint(g0[1]),name:r.n,cx:(Math.max.apply(null,xs)+Math.min.apply(null,xs))/2,cy:(Math.max.apply(null,ys)+Math.min.apply(null,ys))/2}; }
 function holdSnap(){ var c=cur; if(!c||!c.P||c.snap||c.rul||!c.pre||c.pre.hl||!MAP) return; var sp=spAt(c.P[0][1]), r=null, prev=[], prevIds=[];
  if(lastInk&&Date.now()-lastInk.end<2500){ var xs=c.P.map(function(q){ return q[0]; }), ys=c.P.map(function(q){ return q[1]; }), b=[Math.min.apply(null,xs),Math.min.apply(null,ys),Math.max.apply(null,xs),Math.max.apply(null,ys)], L=lastInk.b;
   var gx=Math.max(0,Math.max(L[0],b[0])-Math.min(L[2],b[2])), gy=Math.max(0,Math.max(L[1],b[1])-Math.min(L[3],b[3]));
   if(Math.hypot(gx,gy)<=1.6*sp) lastInk.ids.forEach(function(id){ var G=geo[id]; if(G&&G.stroke){ var Q=(G.segs||[G.pts])[0]; if(Q&&Q.length>1){ prev.push(Q); prevIds.push(id); } } }); }
  if(prev.length===1){ r=recog2(prev[0],c.P,sp); if(r) r.prev=prevIds[0]; }
- if(!r&&prev.length){ r=dynFor(prev.concat([c.P]),sp); if(r) r.ids=prevIds; }
+ dynMiss=0; if(!r&&prev.length){ r=dynFor(prev.concat([c.P]),sp); if(r) r.ids=prevIds; }
  if(!r) r=recog(c.P,sp);
  if(!r) r=dynFor([c.P],sp);
- if(!r) return; r.sp=sp; c.snap=r;
+ if(!r){ if(dynMiss&&!dynHinted&&!Object.keys(userDyn()).length){ dynHinted=1; toast('Nuance non reconnue. Pour une reconnaissance fiable, apprenez-lui votre écriture : menu … › Apprendre mes nuances.',4500); } dynMiss=0; return; } r.sp=sp; c.snap=r;
  if(r.dyn){ c.el.setAttribute('d',''); (r.ids||[]).forEach(function(id){ [].forEach.call(g.querySelectorAll('[data-id="'+id+'"]'),function(x){ x.style.opacity='0'; }); }); g.insertAdjacentHTML('beforeend',stampMarkup(r.dyn,'m',r.cx,r.cy,2.8*sp,c.pre.c,'data-pv="1"')); return; }
  c.el.setAttribute('d',partsD(shapeParts(r.k,r.a,r.b,sp,c.pre.w),r.a,r.b)); c.el.setAttribute('stroke-width',Math.max(0.6,c.pre.w*sp));
  if(r.prev){ var pe=g.querySelectorAll('[data-id="'+r.prev+'"]'); [].forEach.call(pe,function(x){ x.style.opacity='0.15'; }); } }
