@@ -1162,13 +1162,19 @@ function dynFor(strokes,sp){ var xs=[], ys=[]; strokes.forEach(function(S){ S.fo
  if(H<0.8*sp||H>7*sp||W>12*sp) return null; if(!DYNT) DYNT=dynTemplates(userDyn()); var r=dynRecog(strokes,DYNT); if(!r||r.d>(r.u?1.6:1.3)||r.d2<r.d*(r.u?1.05:1.12)){ dynMiss=1; return null; } // en cas de doute, on ne transforme rien
  var g0=DYN.filter(function(x){ return x[0]===r.n; })[0]; return {dyn:String.fromCodePoint(g0[1]),name:r.n,cx:(Math.max.apply(null,xs)+Math.min.apply(null,xs))/2,cy:(Math.max.apply(null,ys)+Math.min.apply(null,ys))/2}; }
 function holdSnap(){ var c=cur; if(!c||!c.P||c.snap||c.rul||!c.pre||c.pre.hl||!MAP) return; var sp=spAt(c.P[0][1]), r=null, prev=[], prevIds=[];
- if(lastInk&&Date.now()-lastInk.end<2500){ var xs=c.P.map(function(q){ return q[0]; }), ys=c.P.map(function(q){ return q[1]; }), b=[Math.min.apply(null,xs),Math.min.apply(null,ys),Math.max.apply(null,xs),Math.max.apply(null,ys)], L=lastInk.b;
-  var gx=Math.max(0,Math.max(L[0],b[0])-Math.min(L[2],b[2])), gy=Math.max(0,Math.max(L[1],b[1])-Math.min(L[3],b[3]));
-  if(Math.hypot(gx,gy)<=1.6*sp) lastInk.ids.forEach(function(id){ var G=geo[id]; if(G&&G.stroke){ var Q=(G.segs||[G.pts])[0]; if(Q&&Q.length>1){ prev.push(Q); prevIds.push(id); } } }); }
+ // traits proches écrits juste avant (5 s) : une nuance en script se fait en plusieurs gestes, avec des pauses
+ var now=Date.now(); RECENT=RECENT.filter(function(R){ return now-R.t<5000&&geo[R.id]; });
+ var xs=c.P.map(function(q){ return q[0]; }), ys=c.P.map(function(q){ return q[1]; }), cb=[Math.min.apply(null,xs),Math.min.apply(null,ys),Math.max.apply(null,xs),Math.max.apply(null,ys)], left=RECENT.filter(function(R){ return R.layer===store.active; }), grew=true;
+ while(grew){ grew=false; left=left.filter(function(R){ var Q=(geo[R.id].segs||[geo[R.id].pts])[0], qx=Q.map(function(q){ return q[0]; }), qy=Q.map(function(q){ return q[1]; }), qb=[Math.min.apply(null,qx),Math.min.apply(null,qy),Math.max.apply(null,qx),Math.max.apply(null,qy)];
+  var gx=Math.max(0,Math.max(cb[0],qb[0])-Math.min(cb[2],qb[2])), gy=Math.max(0,Math.max(cb[1],qb[1])-Math.min(cb[3],qb[3]));
+  if(Math.hypot(gx,gy)>1.3*sp||Math.max(cb[2],qb[2])-Math.min(cb[0],qb[0])>12*sp) return true; prev.push(Q); prevIds.push(R.id); cb=[Math.min(cb[0],qb[0]),Math.min(cb[1],qb[1]),Math.max(cb[2],qb[2]),Math.max(cb[3],qb[3])]; grew=true; return false; }); }
  if(prev.length===1){ r=recog2(prev[0],c.P,sp); if(r) r.prev=prevIds[0]; }
- dynMiss=0; if(!r&&prev.length){ r=dynFor(prev.concat([c.P]),sp); if(r) r.ids=prevIds; }
+ dynMiss=0; if(!r&&prev.length){ var ord=prevIds.map(function(id,k){ return k; }).sort(function(x,y){ return RECENT.findIndex(function(R){ return R.id===prevIds[x]; })-RECENT.findIndex(function(R){ return R.id===prevIds[y]; }); }); // du plus ancien au plus récent
+  // on n'écarte que des traits plus anciens, séparés par une vraie pause
+  var tt=ord.map(function(k){ var R=RECENT.filter(function(x){ return x.id===prevIds[k]; })[0]; return R?R.t:0; });
+  for(var k0=0;k0<ord.length&&!r;k0++){ if(k0&&tt[k0]-tt[k0-1]<2000) continue; var sub=ord.slice(k0); r=dynFor(sub.map(function(k){ return prev[k]; }).concat([c.P]),sp); if(r) r.ids=sub.map(function(k){ return prevIds[k]; }); } } // tous les traits proches, puis sans les plus anciens
  if(!r) r=recog(c.P,sp);
- if(!r) r=dynFor([c.P],sp);
+ if(!r&&!prev.length) r=dynFor([c.P],sp); // traits écrits ensemble : reconnus ensemble ou pas du tout
  if(!r){ if(dynMiss&&!dynHinted&&!Object.keys(userDyn()).length){ dynHinted=1; toast('Nuance non reconnue. Pour une reconnaissance fiable, apprenez-lui votre écriture : menu … › Apprendre mes nuances.',4500); } dynMiss=0; return; } r.sp=sp; c.snap=r;
  if(r.dyn){ c.el.setAttribute('d',''); (r.ids||[]).forEach(function(id){ [].forEach.call(g.querySelectorAll('[data-id="'+id+'"]'),function(x){ x.style.opacity='0'; }); }); g.insertAdjacentHTML('beforeend',stampMarkup(r.dyn,'m',r.cx,r.cy,2.8*sp,c.pre.c,'data-pv="1"')); return; }
  c.el.setAttribute('d',partsD(shapeParts(r.k,r.a,r.b,sp,c.pre.w),r.a,r.b)); c.el.setAttribute('stroke-width',Math.max(0.6,c.pre.w*sp));
@@ -1194,11 +1200,11 @@ function endTool(){
  if(MAP){ var pr=c.pre, P2=c.rul?c.P:simplify(c.P), avg=c.prs.reduce(function(a,b){ return a+b; },0)/c.prs.length;
   if(c.rul&&P2.length>2) P2=dens([P2[0],P2[P2.length-1]],Math.max(1,spAt(P2[0][1])*0.4));
   var it2={id:uid(),t:Date.now(),layer:store.active,type:'stroke',c:pr.c,w:r3(pr.w*(pr.hl?1:avg)),op:pr.op}; if(pr.hl) it2.hl=1;
-  if(classify(P2,it2)){ push(); store.items.push(it2); if(!c.rul) inkGroup(it2,P2); save(); if(it2.an&&(it2.an.kind==='tip'||it2.an.kind==='pin')) showPin(it2.id,3000); } }
+  if(classify(P2,it2)){ push(); store.items.push(it2); if(!c.rul){ inkGroup(it2,P2); if(!c.pre.hl){ RECENT.push({id:it2.id,t:Date.now(),layer:it2.layer}); if(RECENT.length>12) RECENT.shift(); } } save(); if(it2.an&&(it2.an.kind==='tip'||it2.an.kind==='pin')) showPin(it2.id,3000); } }
  draw(); }
 // écriture en plusieurs traits (un « F », un « 2 » barré…) : les traits faits coup sur coup et à côté forment un groupe
 // accroché à un seul point de la musique ; il garde sa forme quand la mise en page ou le zoom change
-var lastInk=null;
+var lastInk=null, RECENT=[];
 function rigid(ids,parts,force){ var xs=[], ys=[]; parts.forEach(function(P){ P.forEach(function(q){ xs.push(q[0]); ys.push(q[1]); }); });
  var its=ids.map(function(id){ return store.items.filter(function(x){ return x.id===id; })[0]; }), T=null, tw=-1, ti=null;
  if(force) T=force; else its.forEach(function(it,i){ if(T||!it||!it.an||it.an.ti==null||!parts[i]||!parts[i].length) return; ti=it.an.ti; tw=i; T=parts[i][ti<0?parts[i].length-1:0]; }); // une flèche du groupe : on s'accroche à sa pointe
@@ -1206,7 +1212,7 @@ function rigid(ids,parts,force){ var xs=[], ys=[]; parts.forEach(function(P){ P.
  its.forEach(function(it,i){ if(!it) return; it.an={k:'pt',kind:force?'pin':(T?'tip':'note'),at:at,off:parts[i].map(function(p){ return [r3((p[0]-cx)/sp), r3((p[1]-cy)/sp)]; })}; if(force) it.an.pin=1; if(i===tw) it.an.ti=ti; if(ids.length>1) it.g=g; }); return true; }
 function inkGroup(it,P){ var now=Date.now(), xs=P.map(function(q){ return q[0]; }), ys=P.map(function(q){ return q[1]; }), b=[Math.min.apply(null,xs),Math.min.apply(null,ys),Math.max.apply(null,xs),Math.max.apply(null,ys)], sp=spAt((b[1]+b[3])/2);
  var tp=!!(it.an&&it.an.ti!=null), L=lastInk; lastInk={ids:[it.id],P:[P],b:b,end:now,layer:it.layer,tip:tp};
- if(!L||it.hl||now-L.end>1600||L.layer!==it.layer) return;
+ if(!L||it.hl||now-L.end>2200||L.layer!==it.layer) return;
  var u=[Math.min(L.b[0],b[0]),Math.min(L.b[1],b[1]),Math.max(L.b[2],b[2]),Math.max(L.b[3],b[3])], gapx=Math.max(0,Math.max(L.b[0],b[0])-Math.min(L.b[2],b[2])), gapy=Math.max(0,Math.max(L.b[1],b[1])-Math.min(L.b[3],b[3]));
  var lim=(L.tip||tp)?22:7; if(Math.hypot(gapx,gapy)>1.6*sp||(u[2]-u[0])>lim*sp||(u[3]-u[1])>lim*sp) return; // trop loin ou trop grand : ce n'est pas un même signe
  L.ids.push(it.id); L.P.push(P); L.b=u; L.end=now; L.tip=L.tip||tp; lastInk=L; rigid(L.ids,L.P); }
