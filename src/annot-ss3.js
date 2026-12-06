@@ -1156,10 +1156,47 @@ function cdist(A,B,s){ var m=new Array(PN), sum=0, i=s; do { var md=1e9, k=-1; f
 function pMatch(A,B){ var step=Math.floor(Math.pow(PN,0.5)), best=1e9; for(var i=0;i<PN;i+=step) best=Math.min(best,cdist(A,B,i),cdist(B,A,i)); return best*(1+1.5*Math.abs(Math.log(A.ar/B.ar))); }
 var DYNT=null; function dynTemplates(user){ var T=[]; DYN.forEach(function(d){ var U=user&&user[d[0]]||[]; U.forEach(function(S){ var c=pCloud(S); if(c) T.push({n:d[0],c:c,u:1}); }); if(!U.length) wordVariants(d[0]).forEach(function(S){ var c=pCloud(S); if(c) T.push({n:d[0],c:c}); }); }); return T; }
 function dynRecog(strokes,T){ var C=pCloud(strokes); if(!C) return null; var M={}; T.forEach(function(t){ var d=pMatch(C,t.c); if(!M[t.n]||d<M[t.n].d) M[t.n]={n:t.n,d:d,u:t.u}; }); var L=Object.keys(M).map(function(k){ return M[k]; }).sort(function(a,b){ return a.d-b.d; }); if(!L.length) return null; var r=L[0]; r.d2=L[1]?L[1].d:1e9; return r; }
+// ---- lecture lettre par lettre (écriture script : on lève le stylet entre les lettres) ----
+var LV={ // variantes supplémentaires de lettres seules (hauteur d'x = 1, ligne de base y = 1)
+ p:[{s:[[[0.1,0],[0.1,1.7]],arcP(0.38,0.45,0.28,0.42,270,630,14)]},{s:[[[0.15,0],[0,1.6]],arcP(0.4,0.5,0.32,0.45,180,500,14)]},{s:[[[0.1,1.7],[0.12,0]].concat(arcP(0.4,0.48,0.3,0.44,180,520,14))]}],
+ f:[{s:[[[0.3,-1],[0.3,1.5]],[[0,0.05],[0.6,0.05]]]},{s:[[[0.7,-0.9],[0.5,-1.02],[0.35,-0.8],[0.3,0.3],[0.22,1.5]],[[0.02,0.05],[0.6,0.08]]]},{s:[[[0.75,-0.85],[0.55,-1],[0.4,-0.7],[0.25,0.5],[0.1,1.6],[-0.1,1.65]],[[0.05,0.1],[0.65,0.0]]]}],
+ m:[{s:[[[0,0.2],[0.05,0],[0.05,1],[0.08,0.25],[0.2,0],[0.33,0.1],[0.35,1],[0.38,0.25],[0.5,0],[0.65,0.1],[0.68,1]]]},{s:[[[0,0],[0,1]],[[0,0.2],[0.15,0],[0.32,0.1],[0.34,1]],[[0.34,0.2],[0.5,0],[0.66,0.1],[0.68,1]]]}],
+ s:[{s:[[[0.5,0.15],[0.3,0],[0.08,0.15],[0.25,0.45],[0.5,0.7],[0.35,1],[0.05,0.85]]]}],
+ z:[{s:[[[0,0.02],[0.55,0.02],[0,1],[0.6,1]]]},{s:[[[0.05,0.1],[0.2,0],[0.55,0.05],[0.05,0.95],[0.35,1],[0.6,0.9]]]}]};
+var LTT=null;
+function letterTemplates(){ if(LTT) return LTT; LTT=[]; var sd=1; function rn(){ sd=(sd*16807)%2147483647; return sd/2147483647-0.5; }
+ Object.keys(LETTERS).forEach(function(ch){ LETTERS[ch].concat(LV[ch]||[]).forEach(function(V){ for(var k=0;k<3;k++){ var sh=k?rn()*0.5:0, sx=k?1+rn()*0.3:1, sy=k?1+rn()*0.3:1; var c=pCloud(V.s.map(function(S){ return S.map(function(p){ return [(p[0]+sh*(1-p[1]))*sx,p[1]*sy]; }); })); if(c) LTT.push({n:ch,c:c}); } }); });
+ return LTT; }
+function sbox(S){ var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; S.forEach(function(p){ x0=Math.min(x0,p[0]); y0=Math.min(y0,p[1]); x1=Math.max(x1,p[0]); y1=Math.max(y1,p[1]); }); return [x0,y0,x1,y1]; }
+function splitLetters(strokes){ var all=[].concat.apply([],strokes), B0=sbox(all), H=(B0[3]-B0[1])||1, ym=(B0[1]+B0[3])/2, sn=0, sw=0;
+ strokes.forEach(function(P){ for(var i=1;i<P.length;i++){ var dx=P[i][0]-P[i-1][0], dy=P[i][1]-P[i-1][1], l=Math.hypot(dx,dy); if(Math.abs(dy)>2*Math.abs(dx)){ sn+=dx/dy*l; sw+=l; } } });
+ var k=sw?Math.max(-0.7,Math.min(0.7,sn/sw)):0, D=strokes.map(function(P){ return P.map(function(p){ return [p[0]-k*(p[1]-ym),p[1]]; }); }); // écriture redressée
+ var G=[], sec=[]; D.forEach(function(P,i){ var b=sbox(P); (b[3]-b[1]>=0.35*H?G:sec).push({S:[strokes[i]],D:[P],b:b}); });
+ if(!G.length) return [{S:strokes,b:B0}];
+ function touch(A,C){ var t=0.08*H; function near(X,Y){ for(var i=0;i<X.length;i++){ var P=X[i], E=[P[0],P[P.length-1]]; for(var e=0;e<2;e++) for(var j=0;j<Y.length;j++){ var Q=Y[j]; for(var c=0;c<Q.length;c++) if(Math.abs(E[e][0]-Q[c][0])<t&&Math.abs(E[e][1]-Q[c][1])<t) return true; } } return false; } return near(A.D,C.D)||near(C.D,A.D); } // un trait qui part d'un autre (bosses du m)
+ var merged=true; while(merged){ merged=false; for(var i=0;i<G.length&&!merged;i++) for(var j=i+1;j<G.length&&!merged;j++){ var a=G[i].b, b=G[j].b, ov=Math.min(a[2],b[2])-Math.max(a[0],b[0]), nw=Math.max(1e-6,Math.min(a[2]-a[0],b[2]-b[0]));
+  if(ov>0.5*nw||touch(G[i],G[j])){ G[i]={S:G[i].S.concat(G[j].S),D:G[i].D.concat(G[j].D),b:[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])]}; G.splice(j,1); merged=true; } } }
+ sec.forEach(function(s2){ var cx=(s2.b[0]+s2.b[2])/2, best=null, bd=1e9; G.forEach(function(g2){ var d=Math.max(0,g2.b[0]-cx,cx-g2.b[2]); if(d<bd){ bd=d; best=g2; } }); best.S.push(s2.S[0]); best.D.push(s2.D[0]); }); // petits traits (barre du f…) : à la lettre la plus proche
+ return G.sort(function(x,y){ return x.b[0]-y.b[0]; }); }
+function pfFeat(S){ var B=sbox([].concat.apply([],S)), H=B[3]-B[1]||1, bar=false, loop=false;
+ S.forEach(function(P){ var b=sbox(P), w=b[2]-b[0], h=b[3]-b[1]; if(w>0.2*H&&w<1.1*H&&h<0.3*w) bar=true; // trait court et couché : la barre du f
+  for(var i=0;i<P.length;i++){ var L=0; for(var j=i+1;j<P.length;j++){ L+=Math.hypot(P[j][0]-P[j-1][0],P[j][1]-P[j-1][1]); if(L>0.7*H&&Math.hypot(P[j][0]-P[i][0],P[j][1]-P[i][1])<0.12*H){ loop=true; break; } } if(loop) break; } }); // le tracé revient sur lui-même : la panse du p
+ return {bar:bar,loop:loop}; }
+function readLetter(S){ var C=pCloud(S); if(!C) return null; var M={}; letterTemplates().forEach(function(t){ var d=pMatch(C,t.c); if(!M[t.n]||d<M[t.n]) M[t.n]=d; });
+ var L=Object.keys(M).sort(function(a,b){ return M[a]-M[b]; }), n=L[0], d=M[n], d2=M[L[1]];
+ if((n==='p'||n==='f')&&(L[1]==='p'||L[1]==='f')){ var F=pfFeat(S); if(F.bar&&!F.loop){ n='f'; d=M.f; d2=M.p; } else if(F.loop&&!F.bar){ n='p'; d=M.p; d2=M.f; } else if(d2<d*1.15) return null; }
+ var ok=(d<=1.35&&d2>=d*1.1)||(d<=1.9&&d2>=d*1.4); if((n==='f'||n==='p')&&d>1.0){ var F2=pfFeat(S); if(n==='f'&&!F2.bar) ok=false; if(n==='p'&&!F2.loop) ok=false; } // un f a sa barre, un p sa panse (écarte 1, n…) // proche du modèle, ou nettement plus proche que de toute autre lettre
+ return ok?{n:n,d:d}:null; }
+function readWord(strokes){ var G=splitLetters(strokes); if(G.length>3) return null; var w='', dm=0; for(var i=0;i<G.length;i++){ var r=readLetter(G[i].S); if(!r) return null; w+=r.n; dm=Math.max(dm,r.d); }
+ return DYN.some(function(x){ return x[0]===w; })?{n:w,d:dm}:null; }
 var dynMiss=0, dynHinted=0;
 function userDyn(){ try{ return JSON.parse(localStorage.getItem('ssAnn3:dynT')||'{}'); }catch(e){ return {}; } }
 function dynFor(strokes,sp){ var xs=[], ys=[]; strokes.forEach(function(S){ S.forEach(function(q){ xs.push(q[0]); ys.push(q[1]); }); }); var W=Math.max.apply(null,xs)-Math.min.apply(null,xs), H=Math.max.apply(null,ys)-Math.min.apply(null,ys);
- if(H<0.8*sp||H>7*sp||W>12*sp) return null; if(!DYNT) DYNT=dynTemplates(userDyn()); var r=dynRecog(strokes,DYNT); if(!r||r.d>(r.u?1.6:1.3)||r.d2<r.d*(r.u?1.05:1.12)){ dynMiss=1; return null; } // en cas de doute, on ne transforme rien
+ if(H<0.8*sp||H>7*sp||W>12*sp) return null; if(!DYNT) DYNT=dynTemplates(userDyn()); var U=DYNT.filter(function(t){ return t.u; }), r=null;
+ if(U.length){ r=dynRecog(strokes,U); if(r&&(r.d>1.6||r.d2<r.d*1.05)) r=null; } // 1) votre écriture apprise
+ if(!r) r=readWord(strokes); // 2) lettre par lettre (écriture script)
+ if(!r){ r=dynRecog(strokes,DYNT.filter(function(t){ return !t.u; })); if(r&&(r.d>1.3||r.d2<r.d*1.12)) r=null; } // 3) mot entier (écriture liée)
+ if(!r){ dynMiss=1; return null; } // en cas de doute, on ne transforme rien
  var g0=DYN.filter(function(x){ return x[0]===r.n; })[0]; return {dyn:String.fromCodePoint(g0[1]),name:r.n,cx:(Math.max.apply(null,xs)+Math.min.apply(null,xs))/2,cy:(Math.max.apply(null,ys)+Math.min.apply(null,ys))/2}; }
 function holdSnap(){ var c=cur; if(!c||!c.P||c.snap||c.rul||!c.pre||c.pre.hl||!MAP) return; var sp=spAt(c.P[0][1]), r=null, prev=[], prevIds=[];
  // traits proches écrits juste avant (5 s) : une nuance en script se fait en plusieurs gestes, avec des pauses
