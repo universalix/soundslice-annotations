@@ -1058,12 +1058,54 @@ function moveTool(e){
  if(cur.selmv||cur.objmv){ cur.dx=q[0]-cur.p0[0]; cur.dy=q[1]-cur.p0[1]; cur.gm.setAttribute('transform','translate('+cur.dx.toFixed(1)+' '+cur.dy.toFixed(1)+')'); return; }
  if(cur.lasso){ if(cur.rect){ cur.P=rectPoly(cur.a,q); } else { var l0=cur.P[cur.P.length-1]; if(Math.abs(q[0]-l0[0])+Math.abs(q[1]-l0[1])>=1.5/Z.s) cur.P.push(q); } cur.el.setAttribute('d',polyD(cur.P)); return; }
  if(cur.shape){ cur.b=q; cur.el.setAttribute('d',partsD(shapeParts(cur.shape,cur.a,cur.b,cur.sp,st.shapeW),cur.a,cur.b)); return; }
+ if(cur.snap) return; // forme reconnue : le tracé ne bouge plus jusqu'au lever
  var evs=e.getCoalescedEvents?e.getCoalescedEvents():[e]; if(!evs.length) evs=[e];
  evs.forEach(function(ev){ var s=cur.rul?rproj(cur.rul,ev.clientX,ev.clientY):[ev.clientX,ev.clientY], q2=ptXY(s[0],s[1]), l=cur.P[cur.P.length-1];
   if(Math.abs(q2[0]-l[0])+Math.abs(q2[1]-l[1])>=1/Z.s){ cur.P.push(q2); if(ev.pointerType==='pen'&&ev.pressure>0) cur.prs.push(0.55+ev.pressure*0.9); } });
- cur.el.setAttribute('d',cur.rul?linD(cur.P):pathD(cur.P)); }
+ cur.el.setAttribute('d',cur.rul?linD(cur.P):pathD(cur.P));
+ if(!cur.rul&&!cur.pre.hl){ var hp=cur.hp||cur.P[0]; if(Math.hypot(q[0]-hp[0],q[1]-hp[1])*Z.s>3){ cur.hp=q; clearTimeout(cur.ht); cur.ht=setTimeout(holdSnap,550); } } }
+// forme propre : finir le tracé et garder le stylet (ou le doigt) immobile un instant, comme dans Notes d'Apple
+function shapeItems(k,a,b,sp,col,w){ var T=Date.now(), add=[];
+ shapeParts(k,a,b,sp,w).forEach(function(q){
+  if(q.box){ var b0=placeAt(Math.min(a[0],b[0]),Math.min(a[1],b[1])), b1=placeAt(Math.max(a[0],b[0]),Math.max(a[1],b[1])); if(b0&&b1) add.push({id:uid(),t:T,layer:store.active,type:'box',sh:q.box,c:col,b0:b0,b1:b1}); return; }
+  var it={id:uid(),t:T,layer:store.active,type:'stroke',c:col,w:r3(q.w),op:1}; if(classify(q.P,it)) add.push(it); });
+ return add; }
+function plen(P){ var L=0; for(var i=1;i<P.length;i++) L+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]); return L; }
+function cdev(P,a,b){ var dx=b[0]-a[0], dy=b[1]-a[1], d=Math.hypot(dx,dy)||1; return P.map(function(p){ return ((p[0]-a[0])*dy-(p[1]-a[1])*dx)/d; }); } // écart signé à la corde
+function straight(P,sp){ var a=P[0], b=P[P.length-1], d=Math.hypot(b[0]-a[0],b[1]-a[1]); if(d<1.2*sp) return false; var m=Math.max.apply(null,cdev(P,a,b).map(Math.abs)); return m<Math.max(0.07*d,0.35*sp)&&plen(P)<1.12*d; }
+function vShape(a,apex,b,sp){ // deux branches depuis la pointe : soufflet < ou >
+ var u=[a[0]-apex[0],a[1]-apex[1]], v=[b[0]-apex[0],b[1]-apex[1]], lu=Math.hypot(u[0],u[1]), lv=Math.hypot(v[0],v[1]); if(lu<2*sp||lv<2*sp||lu/lv>1.7||lv/lu>1.7) return null;
+ var ang=Math.acos(Math.max(-1,Math.min(1,(u[0]*v[0]+u[1]*v[1])/lu/lv)))*180/Math.PI; if(ang<5||ang>70) return null;
+ var bx=u[0]/lu+v[0]/lv, by=u[1]/lu+v[1]/lv; if(Math.abs(by)>0.5*Math.abs(bx)) return null; // soufflet couché
+ var m=[(a[0]+b[0])/2,(a[1]+b[1])/2], L=Math.hypot(m[0]-apex[0],m[1]-apex[1]), dir=[(m[0]-apex[0])/L,(m[1]-apex[1])/L], op=[apex[0]+dir[0]*(lu+lv)/2,apex[1]+dir[1]*(lu+lv)/2];
+ return bx>0?{k:'cresc',a:apex,b:op}:{k:'decresc',a:op,b:apex}; }
+function recog(P,sp){ if(P.length<4) return null;
+ var xs=P.map(function(p){ return p[0]; }), ys=P.map(function(p){ return p[1]; }), x0=Math.min.apply(null,xs), x1=Math.max.apply(null,xs), y0=Math.min.apply(null,ys), y1=Math.max.apply(null,ys), W=x1-x0, H=y1-y0, size=Math.max(W,H);
+ if(size<1.5*sp) return null; // trop petit : une lettre, un chiffre, un point
+ var a=P[0], b=P[P.length-1], d=Math.hypot(b[0]-a[0],b[1]-a[1]), L=plen(P);
+ if(d<Math.max(0.3*size,0.8*sp)&&L>2.2*size&&W>0.8*sp&&H>0.8*sp){ // tracé fermé : ovale ou rectangle
+  var cx=(x0+x1)/2, cy=(y0+y1)/2, rx=W/2, ry=H/2, ee=0, re=0;
+  P.forEach(function(p){ ee+=Math.abs(Math.hypot((p[0]-cx)/rx,(p[1]-cy)/ry)-1); re+=Math.min(Math.abs(p[0]-x0)/W,Math.abs(p[0]-x1)/W,Math.abs(p[1]-y0)/H,Math.abs(p[1]-y1)/H); }); ee/=P.length; re/=P.length;
+  if(ee<0.1&&ee<re*2.2) return {k:'ellipse',a:[x0,y0],b:[x1,y1]}; if(re<0.05) return {k:'rect',a:[x0,y0],b:[x1,y1]}; return null; }
+ if(straight(P,sp)) return {k:'line',a:a,b:b};
+ // pointe d'un soufflet tracé d'un seul trait
+ var dv=cdev(P,a,b), ki=0; dv.forEach(function(v,i){ if(Math.abs(v)>Math.abs(dv[ki])) ki=i; });
+ if(ki>1&&ki<P.length-2&&straight(P.slice(0,ki+1),sp)&&straight(P.slice(ki),sp)){ var V=vShape(a,P[ki],b,sp); if(V) return V; }
+ // liaison : courbe d'un seul côté de la corde, plutôt couchée
+ if(d>=2*sp&&Math.abs(b[1]-a[1])<0.7*Math.abs(b[0]-a[0])&&L<1.7*d){ var mx=0, opp=0; dv.forEach(function(v){ if(Math.abs(v)>Math.abs(mx)) mx=v; });
+  dv.forEach(function(v){ if(v*mx<0&&Math.abs(v)>0.06*d) opp++; });
+  if(!opp&&Math.abs(mx)>0.07*d&&Math.abs(mx)<0.6*d){ var l=a[0]<=b[0]?a:b, r=l===a?b:a, mid=P[Math.floor(P.length/2)], above=mid[1]<(a[1]+b[1])/2; return {k:above?'slurU':'slurD',a:l,b:r}; } }
+ return null; }
+function recog2(Q,P,sp){ // soufflet tracé en deux traits
+ if(!straight(Q,sp)||!straight(P,sp)) return null; var qe=[Q[0],Q[Q.length-1]], pe=[P[0],P[P.length-1]], best=null;
+ qe.forEach(function(q,i){ pe.forEach(function(p,j){ var dd=Math.hypot(q[0]-p[0],q[1]-p[1]); if(!best||dd<best.d) best={d:dd,i:i,j:j}; }); });
+ if(best.d>1.3*sp) return null; var apex=[(qe[best.i][0]+pe[best.j][0])/2,(qe[best.i][1]+pe[best.j][1])/2]; return vShape(qe[1-best.i],apex,pe[1-best.j],sp); }
+function holdSnap(){ var c=cur; if(!c||!c.P||c.snap||c.rul||!c.pre||c.pre.hl||!MAP) return; var sp=spAt(c.P[0][1]), r=recog(c.P,sp);
+ if(!r&&lastInk&&Date.now()-lastInk.end<3000&&lastInk.ids.length){ var pid=lastInk.ids[lastInk.ids.length-1], G=geo[pid]; if(G&&G.stroke){ var Q=(G.segs||[G.pts])[0]; if(Q&&Q.length>1){ r=recog2(Q,c.P,sp); if(r) r.prev=pid; } } }
+ if(!r) return; r.sp=sp; c.snap=r; c.el.setAttribute('d',partsD(shapeParts(r.k,r.a,r.b,sp,c.pre.w),r.a,r.b)); c.el.setAttribute('stroke-width',Math.max(0.6,c.pre.w*sp));
+ if(r.prev){ var pe=g.querySelectorAll('[data-id="'+r.prev+'"]'); [].forEach.call(pe,function(x){ x.style.opacity='0.15'; }); } }
 function endTool(){
- var c=cur; cur=null;
+ var c=cur; cur=null; if(c&&c.ht) clearTimeout(c.ht);
  if(c.er){ draw(); return; }
  if(c.lasso){ var Pl=c.P, ext=selBoxOf(Pl);
   var hasClip=CLIP&&CLIP.length, ctr=function(){ var xs=Pl.map(function(q){ return q[0]; }), ys=Pl.map(function(q){ return q[1]; }); return [(Math.min.apply(null,xs)+Math.max.apply(null,xs))/2,(Math.min.apply(null,ys)+Math.max.apply(null,ys))/2]; },
@@ -1075,11 +1117,10 @@ function endTool(){
  if(c.selmv){ if(Math.hypot(c.dx,c.dy)>2/Z.s){ push(); sel=moveItems(sel,c.dx,c.dy,false); if(selPoly) selPoly=selPoly.map(function(q){ return [q[0]+c.dx,q[1]+c.dy]; }); save(); draw(); if(sel.length) openSelPop(); return; }
   draw(); if(pops.sel.classList.contains('on')) pops.sel.classList.remove('on'); else openSelPop(); return; } // toucher dans la sélection : afficher ou masquer les actions (comme forScore)
  if(c.objmv){ if(Math.hypot(c.dx,c.dy)>3/Z.s){ push(); moveItems([c.objmv],c.dx,c.dy,false); save(); draw(); } else { draw(); if(c.it.type==='text') openText(null,c.it); } return; }
- if(c.shape){ if(Math.hypot(c.b[0]-c.a[0],c.b[1]-c.a[1])<4/Z.s){ draw(); return; } var T=Date.now(), add=[];
-  shapeParts(c.shape,c.a,c.b,c.sp,st.shapeW).forEach(function(q){
-   if(q.box){ var b0=placeAt(Math.min(c.a[0],c.b[0]),Math.min(c.a[1],c.b[1])), b1=placeAt(Math.max(c.a[0],c.b[0]),Math.max(c.a[1],c.b[1])); if(b0&&b1) add.push({id:uid(),t:T,layer:store.active,type:'box',sh:q.box,c:c.c,b0:b0,b1:b1}); return; }
-   var it={id:uid(),t:T,layer:store.active,type:'stroke',c:c.c,w:r3(q.w),op:1}; if(classify(q.P,it)) add.push(it); });
+ if(c.shape){ if(Math.hypot(c.b[0]-c.a[0],c.b[1]-c.a[1])<4/Z.s){ draw(); return; } var add=shapeItems(c.shape,c.a,c.b,c.sp,c.c,st.shapeW);
   if(add.length){ push(); add.forEach(function(it){ store.items.push(it); }); save(); } draw(); return; }
+ if(c.snap){ var r=c.snap, add2=shapeItems(r.k,r.a,r.b,r.sp,c.pre.c,c.pre.w);
+  if(add2.length){ push(); if(r.prev) store.items=store.items.filter(function(i){ return i.id!==r.prev; }); add2.forEach(function(it){ store.items.push(it); }); lastInk=null; save(); } draw(); return; }
  if(MAP){ var pr=c.pre, P2=c.rul?c.P:simplify(c.P), avg=c.prs.reduce(function(a,b){ return a+b; },0)/c.prs.length;
   if(c.rul&&P2.length>2) P2=dens([P2[0],P2[P2.length-1]],Math.max(1,spAt(P2[0][1])*0.4));
   var it2={id:uid(),t:Date.now(),layer:store.active,type:'stroke',c:pr.c,w:r3(pr.w*(pr.hl?1:avg)),op:pr.op}; if(pr.hl) it2.hl=1;
@@ -1157,7 +1198,7 @@ function scene(k){ var D='3.2s', A=function(at,v,kt,d){ return '<animate attribu
 var TOUR=[
  {t:'Annoter la partition',x:'Une visite d’une minute pour découvrir les outils et les gestes. Vous pourrez la revoir à tout moment dans « … ».'},
  {k:'presets',sc:'presets',t:'Crayons et surligneurs',x:'Touchez un crayon pour écrire. Touchez-le une 2ᵉ fois pour régler sa couleur, sa taille et sa transparence. Appui long puis glisser : changer l’ordre. Le 1er crayon est celui du stylet quand la barre est fermée. Les flèches ‹ › signalent d’autres crayons : faites glisser la rangée.',g:'long'},
- {t:'Écrire',sc:'draw',x:'Un doigt ou le stylet écrit sur la partition. Avec l’Apple Pencil, il suffit de toucher la partition, même barre fermée : le 1ᵉʳ crayon est utilisé, et l’annotation s’enregistre seule après une courte pause.',m:'Cliquez et faites glisser pour écrire.',g:'draw'},
+ {t:'Écrire',sc:'draw',x:'Un doigt ou le stylet écrit sur la partition. Avec l’Apple Pencil, il suffit de toucher la partition, même barre fermée : le 1ᵉʳ crayon est utilisé, et l’annotation s’enregistre seule après une courte pause. Forme propre : finissez une liaison, un soufflet, un trait, un ovale ou un rectangle en gardant le stylet immobile un instant.',m:'Cliquez et faites glisser pour écrire.',g:'draw'},
  {t:'Agrandir et se déplacer',sc:'pinch',x:'Deux doigts : pincez pour agrandir, faites glisser pour vous déplacer. Un petit toucher à deux doigts annule le dernier geste, à trois doigts il le rétablit.',m:'Pincez sur le pavé tactile, ou Ctrl + molette, pour agrandir.',g:'pinch'},
  {k:'hand',sc:'hand',t:'Stylet seul',x:'Dès que vous écrivez au stylet, la main barrée apparaît et s’active : seul le stylet écrit, un doigt fait défiler la partition et deux doigts zooment. Touchez la main pour écrire au doigt ; elle se réactive dès que vous reprenez le stylet.',g:'pan2'},
  {k:'stamp',tip:'stamp',sc:'stamp',t:'Tampons',x:'1ᵉʳ toucher : le dernier tampon choisi. 2ᵉ toucher : la palette (glissez vers la gauche ou la droite pour changer de collection). Le tampon se pose quand vous levez le doigt ; faites glisser un tampon posé pour le déplacer.',g:'tap'},
@@ -1323,7 +1364,7 @@ function commitText(){ if(!txtEd) return; var t=txtEd.inp.value.trim(), ed=txtEd
  else if(t){ push(); store.items.push(Object.assign({id:uid(),t:Date.now(),layer:store.active,type:'text',text:t,size:txtEd.size,c:txtEd.c},txtEd.a)); save(); } closeText(); draw(); }
 function closeText(){ if(!txtEd) return; var ed=txtEd.edit; if(txtEd.mk.parentNode) txtEd.mk.parentNode.removeChild(txtEd.mk); pops.text.classList.remove('on'); try{ txtEd.inp.blur(); }catch(e){} txtEd=null; if(ed) draw(); }
 function placeAt(x,y){ var F=firstSys(); if(F&&y<F.top-2.5*F.sp) return {pg:[r3((x-centerX())/F.sp), r3((y-F.top)/F.sp)]}; var Y=sysAt(y); return Y?{at:anchor(x,y,Y)}:null; }
-function cancelCur(){ var gm=cur&&cur.gm; if(cur&&cur.el&&cur.el.parentNode) cur.el.parentNode.removeChild(cur.el); cur=null; if(gm) draw(); }
+function cancelCur(){ if(cur&&cur.ht) clearTimeout(cur.ht); var gm=cur&&cur.gm; if(cur&&cur.el&&cur.el.parentNode) cur.el.parentNode.removeChild(cur.el); cur=null; if(gm) draw(); }
 
 function simplify(P){ if(P.length<3) return P; var out=[P[0]]; for(var i=1;i<P.length-1;i++){ var l=out[out.length-1]; if(Math.hypot(P[i][0]-l[0],P[i][1]-l[1])>=1.5/Z.s) out.push(P[i]); } out.push(P[P.length-1]); return out; }
 
