@@ -655,8 +655,16 @@ function gripify(b,f){ var y0=null, t0=0;
 var dockPreview=null;
 // iPad, Mac : pendant le glisser la barre montre déjà sa forme d'arrivée (verticale près d'un côté, horizontale ailleurs, poignée sous le doigt)
 function dockDrag(e0){ var id=e0.pointerId, x0=e0.clientX, y0=e0.clientY, moved=false, GY=7;
- function show(x,y){ var k=dockAt(x,y); if(k!==dockPreview){ dockPreview=k; buildBar(); } bar.classList.add('dragging'); showDocks(true); dockHL(k); placeBar(); if(k==='free'){ bar.style.top=clampBarY(y-GY)+'px'; bar.style.bottom='auto'; } }
- function mv(e){ if(e.pointerId!==id) return; e.preventDefault(); if(!moved&&Math.hypot(e.clientX-x0,e.clientY-y0)<5) return; moved=true; show(e.clientX,e.clientY); }
+ function show(x,y){ var k=dockAt(x,y), V=function(d){ return d==='left'||d==='right'; }, morph=V(k)!==V(dockPreview), ghost=null, r0=bar.getBoundingClientRect();
+  if(morph&&bar.animate){ ghost=bar.cloneNode(true); ghost.removeAttribute('id'); ghost.className=bar.className; ghost.id='ssa3'; ghost.style.pointerEvents='none'; bar.parentNode.insertBefore(ghost,bar.nextSibling); }
+  if(k!==dockPreview){ dockPreview=k; buildBar(); } bar.classList.add('dragging'); showDocks(true); dockHL(k); placeBar(); if(k==='free'){ bar.style.top=clampBarY(y-GY)+'px'; bar.style.bottom='auto'; }
+  if(ghost) morphAnim(ghost,r0); }
+ // passage horizontal ↔ vertical en douceur : l'ancienne forme s'efface vers la nouvelle place, la nouvelle apparaît depuis l'ancienne
+ function morphAnim(ghost,r0){ var r1=bar.getBoundingClientRect(), dx=((r1.left+r1.width/2)-(r0.left+r0.width/2))/2, dy=((r1.top+r1.height/2)-(r0.top+r0.height/2))/2, o={duration:220,easing:'cubic-bezier(.2,.7,.3,1)'};
+  try{ ghost.animate([{opacity:1,transform:'translate(0,0) scale(1)'},{opacity:0,transform:'translate('+dx+'px,'+dy+'px) scale(.85)'}],o).onfinish=function(){ ghost.remove(); };
+   bar.animate([{opacity:0,transform:'translate('+(-dx)+'px,'+(-dy)+'px) scale(.85)'},{opacity:1,transform:'translate(0,0) scale(1)'}],o); }catch(_){ ghost.remove(); }
+  setTimeout(function(){ if(ghost.parentNode) ghost.remove(); },400); }
+ function mv(e){ if(e.pointerId!==id) return; e.preventDefault(); if(!moved&&Math.hypot(e.clientX-x0,e.clientY-y0)<5) return; if(!moved) dockPreview=curDock(); moved=true; show(e.clientX,e.clientY); }
  function up(e){ if(e.pointerId!==id) return; window.removeEventListener('pointermove',mv,true); window.removeEventListener('pointerup',up,true); window.removeEventListener('pointercancel',up,true);
   showDocks(false); var k=dockPreview; dockPreview=null;
   if(moved&&e.type==='pointerup'){ st.dock=dockAt(e.clientX,e.clientY); if(st.dock==='free') st.barY=clampBarY(e.clientY-GY)/innerHeight; savePrefs(); }
