@@ -1070,7 +1070,10 @@ function zwEdge(){ var fd=ZW.fd; if(!fd||fd.cy==null) return; var z=zwZone(), t=
  // bout du morceau : plus rien à faire défiler ; si le cadre passe sous la loupe, la loupe change de côté
  if(zwHit(t,b)&&Date.now()-(ZW.ptT||0)>700){ ZW.pt=!ZW.pt; ZW.ptT=Date.now(); zwLayout(); } }
 function zwPick(){ var c=ZW.y+ZW.h/2, best=null, bd=1e9; MAP.systems.forEach(function(Y){ if(Y.bot<ZW.y||Y.top>ZW.y+ZW.h) return; var d=Math.abs((Y.top+Y.bot)/2-c); if(d<bd){ bd=d; best=Y; } }); return best||sysAt0(c); }
-function openZWAt(q){ toggleZW(true); if(!ZW.on) return; var Y=sysAt0(q[1]); if(Y) zwFit(Y,q[0]-ZW.w*0.25); }
+// appui long du stylet : la zone visée ne doit pas finir sous la loupe ; on place la loupe du côté libre plutôt que de faire défiler ce qu'on vise
+function openZWAt(q){ toggleZW(true); if(!ZW.on) return; var Y=sysAt0(q[1]); if(!Y) return; zwFit(Y,q[0]-ZW.w*0.25); zwSide(); }
+function zwSide(){ var t=zwScr(ZW.x,ZW.y)[1], b=t+ZW.h*Z.s, ov=function(){ var pr=ZW.pane.getBoundingClientRect(); return Math.max(0,Math.min(b,pr.bottom)-Math.max(t,pr.top)); }, o1=ov();
+ if(o1<=8) return; ZW.pt=!ZW.pt; zwLayout(); if(ov()>=o1){ ZW.pt=!ZW.pt; zwLayout(); } else ZW.ptT=Date.now(); }
 function zwNext(){ var cyc=ZW.y+ZW.h/2, nx=MAP.systems.filter(function(Y){ return Y.top+2*Y.sp>cyc+Y.sp; }).sort(function(a,b){ return a.top-b.top; })[0]; if(nx) zwFit(nx,null); else toast('Dernier système.',1200); }
 function zwRender(){ var p=ZW.pane; if(!p||!p.isConnected) return; zwLayout(); var c=ZW.cv, W=p.clientWidth, H=p.clientHeight, dpr=Math.min(2,window.devicePixelRatio||1);
  if(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr)){ c.width=Math.round(W*dpr); c.height=Math.round(H*dpr); }
