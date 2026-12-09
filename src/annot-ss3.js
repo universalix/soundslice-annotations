@@ -653,6 +653,12 @@ function gripify(b,f){ var y0=null, t0=0;
  b.addEventListener('pointermove',function(e){ if(y0==null) return; var y=clampBarY(t0+e.clientY-y0); bar.style.top=y+'px'; bar.style.bottom='auto'; });
  ['pointerup','pointercancel'].forEach(function(t){ b.addEventListener(t,function(){ if(y0==null) return; y0=null; var v=parseFloat(bar.style.top)/innerHeight; if(compactMQ.matches) st.barYc=v; else st.barY=v; savePrefs(); placeMini(); }); }); }
 var dockPreview=null;
+// comme dans Notability : appuyer sur un outil puis tirer déplace la barre ; un toucher bref choisit l'outil
+var barPend=null, eatClick=0;
+bar.addEventListener('pointerdown',function(e){ if(compactMQ.matches||!e.target.closest('button,.strip')||e.target.closest('.grab')) return; barPend={id:e.pointerId,x:e.clientX,y:e.clientY,e0:{pointerId:e.pointerId,clientX:e.clientX,clientY:e.clientY}}; },true);
+window.addEventListener('pointermove',function(e){ if(!barPend||e.pointerId!==barPend.id) return; if(document.querySelector('.ssa3reord')){ barPend=null; return; } if(Math.hypot(e.clientX-barPend.x,e.clientY-barPend.y)<10) return; var p0=barPend.e0; barPend=null; eatClick=Date.now()+800; dockDrag(p0); },true);
+['pointerup','pointercancel'].forEach(function(t){ window.addEventListener(t,function(e){ if(barPend&&e.pointerId===barPend.id) barPend=null; },true); });
+window.addEventListener('click',function(e){ if(Date.now()<eatClick&&e.target.closest&&e.target.closest('#ssa3')){ e.preventDefault(); e.stopImmediatePropagation(); eatClick=0; } },true);
 // iPad, Mac : pendant le glisser la barre montre déjà sa forme d'arrivée (verticale près d'un côté, horizontale ailleurs, poignée sous le doigt)
 function dockDrag(e0){ var id=e0.pointerId, x0=e0.clientX, y0=e0.clientY, moved=false, GY=7;
  function show(x,y){ var k=dockAt(x,y), V=function(d){ return d==='left'||d==='right'; }, morph=V(k)!==V(dockPreview), ghost=null, r0=bar.getBoundingClientRect();
@@ -660,10 +666,10 @@ function dockDrag(e0){ var id=e0.pointerId, x0=e0.clientX, y0=e0.clientY, moved=
   if(k!==dockPreview){ dockPreview=k; buildBar(); } bar.classList.add('dragging'); showDocks(true); dockHL(k); placeBar(); if(k==='free'){ bar.style.top=clampBarY(y-GY)+'px'; bar.style.bottom='auto'; }
   if(ghost) morphAnim(ghost,r0); }
  // passage horizontal ↔ vertical en douceur : l'ancienne forme s'efface vers la nouvelle place, la nouvelle apparaît depuis l'ancienne
- function morphAnim(ghost,r0){ var r1=bar.getBoundingClientRect(), dx=((r1.left+r1.width/2)-(r0.left+r0.width/2))/2, dy=((r1.top+r1.height/2)-(r0.top+r0.height/2))/2, o={duration:220,easing:'cubic-bezier(.2,.7,.3,1)'};
+ function morphAnim(ghost,r0){ var r1=bar.getBoundingClientRect(), dx=((r1.left+r1.width/2)-(r0.left+r0.width/2))/2, dy=((r1.top+r1.height/2)-(r0.top+r0.height/2))/2, o={duration:420,easing:'cubic-bezier(.25,.6,.3,1)'};
   try{ ghost.animate([{opacity:1,transform:'translate(0,0) scale(1)'},{opacity:0,transform:'translate('+dx+'px,'+dy+'px) scale(.85)'}],o).onfinish=function(){ ghost.remove(); };
    bar.animate([{opacity:0,transform:'translate('+(-dx)+'px,'+(-dy)+'px) scale(.85)'},{opacity:1,transform:'translate(0,0) scale(1)'}],o); }catch(_){ ghost.remove(); }
-  setTimeout(function(){ if(ghost.parentNode) ghost.remove(); },400); }
+  setTimeout(function(){ if(ghost.parentNode) ghost.remove(); },650); }
  function mv(e){ if(e.pointerId!==id) return; e.preventDefault(); if(!moved&&Math.hypot(e.clientX-x0,e.clientY-y0)<5) return; if(!moved) dockPreview=curDock(); moved=true; show(e.clientX,e.clientY); }
  function up(e){ if(e.pointerId!==id) return; window.removeEventListener('pointermove',mv,true); window.removeEventListener('pointerup',up,true); window.removeEventListener('pointercancel',up,true);
   showDocks(false); var k=dockPreview; dockPreview=null;
