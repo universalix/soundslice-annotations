@@ -1622,6 +1622,13 @@ function eyeDrop(){ var P=pops.color, cb=function(c){ P.classList.add('on'); if(
  P.classList.remove('on'); pickCB=cb; if(typeof toast==='function') toast('Touchez une couleur sur la partition'); }
 function pickAt(e){ var id=hit(pt(e)), it=id&&store.items.filter(function(i){ return i.id===id; })[0]; if(it&&it.c) return it.c;
  try{ var r=cv.getBoundingClientRect(), d=cv.getContext('2d').getImageData((e.clientX-r.left)*cv.width/r.width|0,(e.clientY-r.top)*cv.height/r.height|0,1,1).data; return d[3]<10?'#ffffff':hexOf(d[0],d[1],d[2]); }catch(_){ return null; } }
+// barre au second plan mais rien de Soundslice par-dessus : le toucher la ramène devant, sans dessiner ni agir sur la partition
+var eatT=0;
+window.addEventListener('pointerdown',function(e){ var x=e.clientX, y=e.clientY;
+ [bar,mini].some(function(el){ if(!el.classList.contains('ssa3back')||el.style.display==='none'||!el.offsetWidth) return false; var r=el.getBoundingClientRect(); if(x<r.left||x>r.right||y<r.top||y>r.bottom) return false;
+  var top=document.elementFromPoint(x,y); if(!top||!(el.contains(top)||top.closest('.scrollland'))) return false; bar.classList.remove('ssa3back'); mini.classList.remove('ssa3back');
+  if(!el.contains(top)){ e.preventDefault(); e.stopImmediatePropagation(); eatT=Date.now()+600; } return true; }); },true);
+['touchstart','touchend','mousedown','mouseup','click'].forEach(function(t){ window.addEventListener(t,function(e){ if(Date.now()<eatT&&!ours(e)){ if(e.cancelable) e.preventDefault(); e.stopImmediatePropagation(); } },{capture:true,passive:false}); });
 window.addEventListener('pointerdown',function(e){ if(!pickCB||!e.isTrusted||e.target.closest('.ssa3pop,#ssa3')) return; swallow(e); var cb=pickCB; pickCB=null; var c=pickAt(e);
  var stop=function(ev){ swallow(ev); }; window.addEventListener('click',stop,true); window.addEventListener('pointerup',stop,true); setTimeout(function(){ window.removeEventListener('click',stop,true); window.removeEventListener('pointerup',stop,true); },500); cb(c); },true);
 window.addEventListener('pointerdown',function(e){
