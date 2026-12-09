@@ -635,7 +635,7 @@ function placeBar(){ var compact=compactMQ.matches, v=compact?st.barYc:st.barY, 
  if(bar.classList.contains('two')){ var sr=sc.getBoundingClientRect(); bar.style.left=Math.max(0,sr.left)+'px'; bar.style.right=Math.max(0,innerWidth-sr.right)+'px'; } else { bar.style.left=''; bar.style.right=''; } // iPhone : la barre reste dans le cadre blanc de la partition
  if(!compact&&!bar.classList.contains('two')){ var dd=curDock(), sr2=sc.getBoundingClientRect(), mg=(PALETTES[st.palette]||{}).flush?0:4;
   if(dd==='left'||dd==='right'){ bar.style.maxHeight=(z[1]-z[0])+'px'; bar.style.setProperty('right','auto','important'); bar.style.setProperty('left','0px','important'); var h2=bar.offsetHeight, w2=bar.offsetWidth; bar.style.top=(z[0]+Math.max(0,(z[1]-z[0]-h2)/2))+'px'; bar.style.setProperty('left',(dd==='left'?Math.max(0,sr2.left)+mg:Math.min(innerWidth,sr2.right)-mg-w2)+'px','important'); bar.style.setProperty('right','auto','important'); return; }
-  bar.style.maxHeight=''; bar.style.removeProperty('left'); bar.style.removeProperty('right'); bar.style.top=(dd==='top'?z[0]:z[1]-bar.offsetHeight)+'px'; return; }
+  bar.style.maxHeight=''; bar.style.removeProperty('left'); bar.style.removeProperty('right'); bar.style.top=(dd==='top'?z[0]:dd==='bottom'?z[1]-bar.offsetHeight:clampBarY((st.barY!=null?st.barY:0)*innerHeight))+'px'; return; }
  bar.style.top=clampBarY(v!=null?v*innerHeight:(compact&&!st.top?z[1]-bar.offsetHeight:z[0]))+'px'; }
 window.addEventListener('resize',function(){ if(bar.style.display!=='none') placeBar(); placeMini(); });
 if(window.visualViewport) visualViewport.addEventListener('resize',function(){ if(bar.style.display!=='none') placeBar(); placeMini(); });
@@ -652,12 +652,12 @@ function gripify(b,f){ var y0=null, t0=0, dk=null;
    bar.classList.add('dragging'); bar.style.setProperty('left',(e.clientX-dk.dx)+'px','important'); bar.style.setProperty('right','auto','important'); bar.style.setProperty('width',dk.w+'px','important'); bar.style.top=(e.clientY-dk.dy)+'px'; bar.style.bottom='auto'; dockHL(dockAt(e.clientX,e.clientY)); return; }
   var y=clampBarY(t0+e.clientY-y0); bar.style.top=y+'px'; bar.style.bottom='auto'; });
  ['pointerup','pointercancel'].forEach(function(t){ b.addEventListener(t,function(e){ if(y0==null) return; y0=null;
-  if(dk){ var d=dk; dk=null; showDocks(false); bar.classList.remove('dragging'); ['left','right','width'].forEach(function(k){ bar.style.removeProperty(k); }); if(d.moved&&e.type==='pointerup'){ st.dock=dockAt(e.clientX,e.clientY); savePrefs(); } buildBar(); placeMini(); return; }
+  if(dk){ var d=dk; dk=null; showDocks(false); bar.classList.remove('dragging'); ['left','right','width'].forEach(function(k){ bar.style.removeProperty(k); }); if(d.moved&&e.type==='pointerup'){ st.dock=dockAt(e.clientX,e.clientY); if(st.dock==='free') st.barY=(e.clientY-d.dy)/innerHeight; savePrefs(); } buildBar(); placeMini(); return; }
   var v=parseFloat(bar.style.top)/innerHeight; if(compactMQ.matches) st.barYc=v; else st.barY=v; savePrefs(); placeMini(); }); }); }
-function curDock(){ if(st.dock) return st.dock; return (st.barY!=null?st.barY<0.5:!!st.top)?'top':'bottom'; }
+function curDock(){ if(st.dock) return st.dock; return st.barY!=null?'free':(st.top?'top':'bottom'); }
 function isVert(){ var d=curDock(); return d==='left'||d==='right'; }
-function dockAt(x,y){ var r=sc.getBoundingClientRect(), t=Math.max(0,r.top), bt=Math.min(innerHeight,r.bottom), l=Math.max(0,r.left), rt=Math.min(innerWidth,r.right);
- var D={top:(y-t)/(bt-t),bottom:(bt-y)/(bt-t),left:(x-l)/(rt-l),right:(rt-x)/(rt-l)}, best='top'; Object.keys(D).forEach(function(k){ if(D[k]<D[best]) best=k; }); return best; }
+function dockAt(x,y){ var r=sc.getBoundingClientRect(), t=Math.max(0,r.top), bt=Math.min(innerHeight,r.bottom), l=Math.max(0,r.left), rt=Math.min(innerWidth,r.right), W=rt-l, H=bt-t;
+ if(x-l<Math.max(70,W*0.12)) return 'left'; if(rt-x<Math.max(70,W*0.12)) return 'right'; if(y-t<Math.max(50,H*0.07)) return 'top'; if(bt-y<Math.max(50,H*0.07)) return 'bottom'; return 'free'; } // ailleurs : la barre reste horizontale là où on la pose, comme dans forScore
 var dockEl=null;
 function showDocks(on){ if(!dockEl){ dockEl=document.createElement('div'); dockEl.id='ssa3docks'; ['top','bottom','left','right'].forEach(function(k){ var z=document.createElement('i'); z.dataset.k=k; dockEl.appendChild(z); }); document.body.appendChild(dockEl); }
  if(!on){ dockEl.style.display='none'; return; } var r=sc.getBoundingClientRect(), t=Math.max(0,r.top), bt=Math.min(innerHeight,r.bottom), l=Math.max(0,r.left), rt=Math.min(innerWidth,r.right), W=rt-l, H=bt-t;
