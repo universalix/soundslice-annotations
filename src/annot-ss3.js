@@ -523,7 +523,7 @@ css.textContent='#ssa3{position:fixed;left:50%;transform:translateX(-50%);bottom
 '#ssa3ring{position:fixed;z-index:2147483000;pointer-events:none;border:2px solid rgba(40,40,40,.75);box-shadow:0 0 0 1px rgba(255,255,255,.9);border-radius:50%;background:rgba(255,255,255,.25);display:none}'+
 '.ssa3ruler{position:fixed;z-index:2147482999;height:46px;border-radius:6px;background:rgba(120,124,132,.42);border:1px solid rgba(60,60,60,.5);display:none;touch-action:none;cursor:move;transform-origin:50% 50%;'+
  'background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.45) 0 1px,transparent 1px 12px),repeating-linear-gradient(90deg,rgba(0,0,0,.6) 0 1px,transparent 1px 60px);background-size:100% 9px,100% 15px;background-repeat:no-repeat;background-position:0 0,0 0}'+
-'.ssa3ruler span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:600 12px -apple-system,system-ui,sans-serif;color:#222;background:rgba(255,255,255,.7);border-radius:6px;padding:1px 6px}'+
+'.ssa3ruler span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:44px;height:44px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font:600 13px -apple-system,system-ui,sans-serif;color:#222;background:rgba(255,255,255,.92);border:1.5px solid rgba(0,0,0,.25);border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.2);pointer-events:none}'+
 '#ssa3toast{position:fixed;left:50%;transform:translateX(-50%);bottom:130px;z-index:2147483003;background:#222;color:#fff;border-radius:10px;padding:8px 12px;font:13px -apple-system,system-ui,sans-serif;display:none;max-width:90vw}'+
 '#ssa3busy{position:fixed;right:14px;top:14px;z-index:2147483003;background:rgba(28,28,32,.9);color:#fff;border-radius:10px;padding:7px 11px;font:13px -apple-system,system-ui,sans-serif;display:none}';
 document.head.appendChild(css);
@@ -961,7 +961,8 @@ function rulerLen(){ return 2.2*Math.hypot(innerWidth,innerHeight); } // la règ
 var RU={x:innerWidth/2,y:innerHeight*0.42,a:0,len:rulerLen()}, RP={}, rg=null;
 function showRuler(){ var on=st.ruler&&st.mode==='ann'&&!st.hidden; rulerEl.style.display=on?'block':'none'; if(!on) return;
  rulerEl.style.width=RU.len+'px'; rulerEl.style.left=(RU.x-RU.len/2)+'px'; rulerEl.style.top=(RU.y-23)+'px'; rulerEl.style.transform='rotate('+RU.a+'deg)';
- var d=((Math.round(RU.a)%180)+180)%180; rulerEl.firstChild.textContent=(d>90?180-d:d)+'°'; }
+ var d=((Math.round(RU.a)%180)+180)%180; rulerEl.firstChild.textContent=(d>90?180-d:d)+'°'; rulerEl.firstChild.style.transform='translate(-50%,-50%) rotate('+(-RU.a)+'deg)'; }
+// comme dans Notability : la règle tourne autour du cercle central, qui reste droit (degrés toujours lisibles)
 function setAng(a){ var s45=Math.round(a/45)*45; RU.a=Math.abs(a-s45)<3?s45:a; showRuler(); }
 function toggleRuler(){ st.ruler=!st.ruler; if(st.ruler&&st.mode!=='ann') enterAnn(false); if(st.ruler){ RU.len=rulerLen(); if(RU.x>innerWidth||RU.y>innerHeight){ RU.x=innerWidth/2; RU.y=innerHeight*0.42; } } showRuler(); syncBar(); }
 rulerEl.addEventListener('pointerdown',function(e){ e.preventDefault(); e.stopPropagation(); if(e.altKey){ rot={a0:RU.a,b0:Math.atan2(e.clientY-RU.y,e.clientX-RU.x)}; try{ rulerEl.setPointerCapture(e.pointerId); }catch(_){} return; } RP[e.pointerId]=[e.clientX,e.clientY]; if(e.pointerType!=='mouse') rTap={x:e.clientX,y:e.clientY,t:Date.now(),n:Object.keys(RP).length}; try{ rulerEl.setPointerCapture(e.pointerId); }catch(_){} startRg(); });
