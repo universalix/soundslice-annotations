@@ -1009,7 +1009,12 @@ var ZW={on:false};
 function zwScr(x,y){ var r=box.getBoundingClientRect(); return [r.left+(x-iSL())*Z.s, r.top+(y-iST())*Z.s]; }
 function zwK(){ return Math.max(6,Math.min(30,st.zwK||14)); }
 function zwFit(Y,x){ var sp=Y.sp, H=zwK()*sp, pr=ZW.pane.getBoundingClientRect(), W=H*pr.width/Math.max(60,pr.height); ZW.h=H; ZW.w=W; ZW.y=Y.top+2*sp+(ZW.oy||0)*sp-H/2; ZW.sys=MAP.systems.indexOf(Y);
- var ms=MAP.ms.filter(function(m){ return MAP.systems[m.y]===Y; }), L=ms.length?Math.min.apply(null,ms.map(function(m){ return m.L; })):0; ZW.x=(x==null?L-sp:x); ZW.R=ms.length?Math.max.apply(null,ms.map(function(m){ return m.R; })):L+W; }
+ var ms=MAP.ms.filter(function(m){ return MAP.systems[m.y]===Y; }), L=ms.length?Math.min.apply(null,ms.map(function(m){ return m.L; })):0; ZW.x=(x==null?L-sp:x); ZW.R=ms.length?Math.max.apply(null,ms.map(function(m){ return m.R; })):L+W; requestAnimationFrame(zwShow); }
+// zone de partition visible pour le cadre bleu : du haut de la partition au haut du panneau de la loupe
+function zwZone(){ var sr=sc.getBoundingClientRect(), pr=ZW.pane.getBoundingClientRect(); return [Math.max(0,sr.top)+6, Math.min(sr.bottom,pr.top)-6]; }
+// le cadre caché sous la loupe (ou au-dessus de l'écran) : la partition défile pour le montrer
+function zwShow(){ if(!ZW.on||ZW.fd) return; var z=zwZone(), t=zwScr(ZW.x,ZW.y)[1], b=t+ZW.h*Z.s, k=KV*Z.s||1, d=0;
+ if(b>z[1]) d=b-z[1]+12; if(t-d<z[0]) d=t-z[0]-12; if(Math.abs(d)>2) sc.scrollBy({top:d/k,behavior:'smooth'}); }
 function zwLayout(){ var sr=sc.getBoundingClientRect(), br=bar.getBoundingClientRect(), l=Math.max(0,sr.left)+6, r=Math.min(innerWidth,sr.right)-6, b=Math.min(innerHeight,sr.bottom)-6;
  if(bar.style.display!=='none'){ if(bar.classList.contains('vert')){ if(br.left<(l+r)/2) l=br.right+6; else r=br.left-6; } else if(br.top>(sr.top+sr.bottom)/2) b=br.top-6; }
  var h=Math.min(300,Math.max(150,(b-sr.top)*0.36)); ZW.pane.style.left=l+'px'; ZW.pane.style.width=(r-l)+'px'; ZW.pane.style.top=(b-h)+'px'; ZW.pane.style.height=h+'px'; }
@@ -1047,11 +1052,15 @@ function toggleZW(force){ var on=force==null?!ZW.on:force; if(on===ZW.on) return
  rz.addEventListener('pointerdown',function(e){ e.preventDefault(); e.stopPropagation(); var Y=MAP.systems[ZW.sys]; if(!Y) return; try{ rz.setPointerCapture(e.pointerId); }catch(_){} rd={id:e.pointerId,x:e.clientX,y:e.clientY,k0:zwK(),h0:ZW.h,w0:ZW.w,sp:Y.sp}; f.classList.add('rs'); });
  rz.addEventListener('pointermove',function(e){ if(!rd||rd.id!==e.pointerId) return; e.preventDefault(); var dx=(e.clientX-rd.x)/Z.s, dy=(e.clientY-rd.y)/Z.s, dh=(dy+dx*rd.h0/rd.w0)/2; st.zwK=Math.max(6,Math.min(30,rd.k0+dh/rd.sp)); });
  ['pointerup','pointercancel'].forEach(function(t){ rz.addEventListener(t,function(e){ if(!rd||rd.id!==e.pointerId) return; rd=null; f.classList.remove('rs'); savePrefs(); }); });
- f.addEventListener('pointermove',function(e){ if(!ZW.fd) return; ZW.x=ZW.fd.x0+(e.clientX-ZW.fd.x)/Z.s; ZW.y=ZW.fd.y0+(e.clientY-ZW.fd.y)/Z.s; });
+ f.addEventListener('pointermove',function(e){ if(!ZW.fd) return; ZW.fd.cy=e.clientY; ZW.x=ZW.fd.x0+(e.clientX-ZW.fd.x)/Z.s; ZW.y=ZW.fd.y0+(e.clientY-ZW.fd.y)/Z.s; });
  // au lâcher, le cadre reste où on l'a posé (au-dessus ou au-dessous de la portée) ; il s'accroche à la portée qu'il contient le plus
  ['pointerup','pointercancel'].forEach(function(t){ f.addEventListener(t,function(){ if(!ZW.fd) return; ZW.fd=null; var Y=zwPick(); if(!Y) return; var c=ZW.y+ZW.h/2, k=zwK();
   ZW.oy=Math.max(-(k/2-1),Math.min(k/2-1,(c-(Y.top+2*Y.sp))/Y.sp)); zwFit(Y,ZW.x); }); });
- (function loop(){ if(!ZW.on) return; zwRender(); ZW.raf=requestAnimationFrame(loop); })(); syncBar(); }
+ (function loop(){ if(!ZW.on) return; zwEdge(); zwRender(); ZW.raf=requestAnimationFrame(loop); })(); syncBar(); }
+// cadre tiré contre le haut de la partition ou contre la loupe : la partition défile sous le cadre, qui reste sous le doigt
+function zwEdge(){ var fd=ZW.fd; if(!fd||fd.cy==null) return; var z=zwZone(), t=zwScr(ZW.x,ZW.y)[1], b=t+ZW.h*Z.s, v=0;
+ if(t<z[0]+4) v=-Math.min(20,3+(z[0]+4-t)/3); else if(b>z[1]-4) v=Math.min(20,3+(b-z[1]+4)/3); if(!v) return;
+ var s0=iST(); sc.scrollTop+=v; var d=iST()-s0; if(d){ fd.y0+=d; ZW.y+=d; } }
 function zwPick(){ var c=ZW.y+ZW.h/2, best=null, bd=1e9; MAP.systems.forEach(function(Y){ if(Y.bot<ZW.y||Y.top>ZW.y+ZW.h) return; var d=Math.abs((Y.top+Y.bot)/2-c); if(d<bd){ bd=d; best=Y; } }); return best||sysAt0(c); }
 function openZWAt(q){ toggleZW(true); if(!ZW.on) return; var Y=sysAt0(q[1]); if(Y) zwFit(Y,q[0]-ZW.w*0.25); }
 function zwNext(){ var cyc=ZW.y+ZW.h/2, nx=MAP.systems.filter(function(Y){ return Y.top+2*Y.sp>cyc+Y.sp; }).sort(function(a,b){ return a.top-b.top; })[0]; if(nx) zwFit(nx,null); else toast('Dernier système.',1200); }
