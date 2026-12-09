@@ -517,6 +517,7 @@ css.textContent='#ssa3{position:fixed;left:50%;transform:translateX(-50%);bottom
 '.ssa3pop input[type=text],.ssa3pop textarea{font:inherit;flex:1;min-width:0;border:0;border-radius:8px;padding:6px;background:#45473f;color:#fff}.ssa3pop input[type=range]{flex:1}.ssa3pop label{font-size:13px;color:rgba(255,255,255,.7);min-width:76px}'+
 '.ssa3pop .sws{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.ssa3pop .sw{width:30px;height:30px;min-width:30px;min-height:30px;border-radius:50%;padding:0;margin:0;border:2px solid #2c2d2a;box-shadow:0 0 0 1px rgba(255,255,255,.4)}.ssa3pop .sw.on{box-shadow:0 0 0 2px #2c2d2a,0 0 0 4px #fff}'+
 '.ssa3pop .small{font-size:12px;color:rgba(255,255,255,.6);margin:6px 4px 0}.ssa3pop svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}'+
+'#ssa3mini button{position:relative;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#ssa3mini .mdot{position:absolute;left:28px;top:8px;width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 2px rgba(28,28,32,.94)}#ssa3lhint{position:fixed;z-index:2147483002;display:none;align-items:center;gap:7px;padding:6px 12px;border-radius:14px;background:rgba(28,28,32,.94);color:#fff;font:600 14px -apple-system,system-ui,sans-serif;box-shadow:0 6px 22px rgba(0,0,0,.35);pointer-events:none;opacity:0;transform:scale(.92);transition:opacity .25s,transform .25s}#ssa3lhint.on{opacity:1;transform:scale(1)}#ssa3lhint.off{opacity:0;transform:scale(.96)}#ssa3lhint i{width:9px;height:9px;border-radius:50%;flex:none}'+
 '#ssa3mini{position:fixed;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:2147483001;display:none;gap:4px;padding:4px;border-radius:24px;background:rgba(28,28,32,.94);box-shadow:0 6px 22px rgba(0,0,0,.35)}'+
 '#ssa3mini button{font:inherit;color:#fff;background:transparent;border:0;border-radius:20px;min-width:42px;min-height:42px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}#ssa3mini svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}'+
 '#ssa3ring{position:fixed;z-index:2147483000;pointer-events:none;border:2px solid rgba(40,40,40,.75);box-shadow:0 0 0 1px rgba(255,255,255,.9);border-radius:50%;background:rgba(255,255,255,.25);display:none}'+
@@ -632,7 +633,7 @@ function placeBar(){ var compact=compactMQ.matches, v=compact?st.barYc:st.barY, 
 window.addEventListener('resize',function(){ if(bar.style.display!=='none') placeBar(); placeMini(); });
 if(window.visualViewport) visualViewport.addEventListener('resize',function(){ if(bar.style.display!=='none') placeBar(); placeMini(); });
 // le bouton Annoter suit la palette : en haut si la palette est dans la moitié haute, sinon en bas ; toujours dans la zone blanche
-function placeMini(){ if(!mini) return; var compact=compactMQ.matches, v=compact?st.barYc:st.barY, z=barZone(), up;
+function placeMini(){ if(!mini) return; try{ syncMini(); }catch(_){} var compact=compactMQ.matches, v=compact?st.barYc:st.barY, z=barZone(), up;
  if(v==null) up=!compact; else up=(v*innerHeight-z[0])<(z[1]-z[0])/2;
  var h=mini.offsetHeight||50; mini.style.bottom='auto'; mini.style.top=(up?z[0]+8:z[1]-h-8)+'px'; }
 function gripify(b,f){ var y0=null, t0=0;
@@ -695,8 +696,19 @@ function pv(){ var p=curPreset(), e=document.getElementById('ssa3pv'); if(!e) re
 function presetChanged(){ savePrefs(); renderStrip(); pv(); }
 
 var mini=document.createElement('div'); mini.id='ssa3mini'; document.body.appendChild(mini);
-mini.innerHTML='<button type="button" data-a="ann" title="Annoter (ou toucher la partition avec le stylet)"><svg viewBox="0 0 24 24">'+I.pen+'</svg><span>Annoter</span></button>';
-mini.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; e.stopPropagation(); enterAnn(false); });
+mini.innerHTML='<button type="button" data-a="ann" title="Annoter (ou toucher la partition avec le stylet)"><svg viewBox="0 0 24 24">'+I.pen+'</svg><i class="mdot"></i><span>Annoter</span></button>';
+var miniLP=null, miniLong=false; // appui long sur « Annoter » : changer de calque sans ouvrir la barre
+mini.addEventListener('pointerdown',function(e){ miniLong=false; clearTimeout(miniLP); miniLP=setTimeout(function(){ miniLong=true; renderLayers(); openPop(pops.layers,mini.querySelector('button')); },500); });
+['pointerup','pointercancel','pointerleave'].forEach(function(t){ mini.addEventListener(t,function(){ clearTimeout(miniLP); }); });
+mini.addEventListener('contextmenu',function(e){ e.preventDefault(); });
+mini.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; e.stopPropagation(); if(miniLong){ miniLong=false; return; } enterAnn(false); });
+var lhint=document.createElement('div'); lhint.id='ssa3lhint'; document.body.appendChild(lhint); var lhintT=null;
+function layerHint(){ var L=store.layers.filter(function(l){ return l.id===store.active; })[0]; if(!L||mini.style.display==='none'||!mini.offsetWidth) return; var r=mini.getBoundingClientRect();
+ lhint.innerHTML='<i style="background:'+layerCol(L)+'"></i>'+esc(L.name); lhint.style.display='flex'; var w=lhint.offsetWidth, h=lhint.offsetHeight, left=r.left-w-8; if(left<8) left=r.right+8;
+ lhint.style.left=Math.max(8,Math.min(innerWidth-w-8,left))+'px'; lhint.style.top=(r.top+(r.height-h)/2)+'px'; lhint.classList.remove('off'); void lhint.offsetWidth; lhint.classList.add('on');
+ clearTimeout(lhintT); lhintT=setTimeout(function(){ lhint.classList.remove('on'); lhint.classList.add('off'); lhintT=setTimeout(function(){ lhint.style.display='none'; },350); },1500); }
+function syncMini(){ var L=store.layers.filter(function(l){ return l.id===store.active; })[0], d=mini.querySelector('.mdot'); if(d){ d.style.background=layerCol(L); } var b=mini.querySelector('button'); if(b&&L) b.title='Annoter — calque : '+L.name+' (appui long pour changer de calque)';
+ if(mini.__ln!==undefined&&L&&mini.__ln!==L.id&&(st.mode!=='ann'||st.auto)) layerHint(); mini.__ln=L?L.id:null; }
 function place2(){ bar.classList.toggle('top',!!st.top); mini.classList.toggle('top',!!st.top); }
 var rulerEl=document.createElement('div'); rulerEl.className='ssa3ruler'; rulerEl.innerHTML='<span>0°</span>'; document.body.appendChild(rulerEl);
 var busyEl=document.createElement('div'); busyEl.id='ssa3busy'; busyEl.textContent='Recalage des annotations…'; document.body.appendChild(busyEl);
@@ -1375,7 +1387,7 @@ function enterAnn(auto){ if(st.hidden) return; if(st.mode==='ann'){ if(!auto&&st
  st.mode='ann'; st.auto=!!auto;
  if(auto){ st.autoPrev={tool:st.tool,preset:st.preset}; st.tool='draw'; if(st.presets[0]) st.preset=st.presets[0].id; } // stylet : 1er crayon, barre fermée (comme forScore)
  st.penSess=false; st.fingerDraw=false; sess=snap(); undoS=[]; redoS=[]; if(!st.visible){ st.visible=true; box.style.display=''; }
- if(!auto){ bar.style.display=''; mini.style.display='none'; } nl.style.cursor='crosshair'; placeBar(); showRuler(); syncBar(); [].forEach.call(bar.querySelectorAll('.strip,div.bs'),function(e){ if(e.__hint) e.__hint(); }); if(!auto&&st.tourDone) toast(st.penSess&&!st.fingerDraw?'Mode annotation : le stylet écrit, un doigt fait défiler, deux doigts agrandissent. ✓ pour terminer.':'Mode annotation : un doigt dessine, deux doigts agrandissent. ✓ pour terminer.',2500); onEnterTour(auto); }
+ if(!auto){ bar.style.display=''; mini.style.display='none'; } else setTimeout(layerHint,0); nl.style.cursor='crosshair'; placeBar(); showRuler(); syncBar(); [].forEach.call(bar.querySelectorAll('.strip,div.bs'),function(e){ if(e.__hint) e.__hint(); }); if(!auto&&st.tourDone) toast(st.penSess&&!st.fingerDraw?'Mode annotation : le stylet écrit, un doigt fait défiler, deux doigts agrandissent. ✓ pour terminer.':'Mode annotation : un doigt dessine, deux doigts agrandissent. ✓ pour terminer.',2500); onEnterTour(auto); }
 function exitAnn(keep){ if(st.mode!=='ann') return; st.pinWait=null; closeTour(false); hideTip(); clearTimeout(autoT); cancelCur(); if(txtEd){ if(keep) commitText(); else closeText(); } if(!keep&&sess) restoreSnap(sess);
  sess=null; undoS=[]; redoS=[]; st.mode='read'; st.auto=false; if(st.autoPrev){ st.tool=st.autoPrev.tool; st.preset=st.autoPrev.preset; st.autoPrev=null; } Object.keys(P).forEach(function(k){ delete P[k]; }); gest=null; pan=null; pend=null;
  setZ(1,0,0); clearSel(); pops.stamp.classList.remove('on'); pops.shape.classList.remove('on'); showRuler(); draw(); nl.style.cursor=''; bar.style.display='none'; mini.style.display=st.hidden?'none':'flex'; placeMini(); closePops(); syncBar(); }
@@ -1391,7 +1403,7 @@ function syncBar(){ if(!CTL) return; HINTS.forEach(function(f){ setTimeout(f,0);
  ['stamp','shape','select','text','eraser'].forEach(function(k){ pr(k,st.tool===k); }); pr('ruler',st.ruler); pr('anch',st.anch);
  if(CTL.presets) [].forEach.call(CTL.presets.children,function(b){ b.setAttribute('aria-pressed',st.tool==='draw'&&b.dataset.id===st.preset); });
  (CTL.undo||[]).forEach(function(b){ b.disabled=!undoS.length; }); (CTL.redo||[]).forEach(function(b){ b.disabled=!redoS.length; });
- var L=store.layers.filter(function(l){ return l.id===store.active; })[0], ln=null; [].forEach.call(document.querySelectorAll('#ssa3 .ssa3ln'),function(e){ e.textContent=store.layers.length; e.parentNode.parentNode.title='Calques ('+store.layers.length+') – actif : '+(L?L.name:''); }); [].forEach.call(document.querySelectorAll('#ssa3 .lyn'),function(e){ e.textContent=L?L.name:''; });
+ syncMini(); var L=store.layers.filter(function(l){ return l.id===store.active; })[0], ln=null; [].forEach.call(document.querySelectorAll('#ssa3 .ssa3ln'),function(e){ e.textContent=store.layers.length; e.parentNode.parentNode.title='Calques ('+store.layers.length+') – actif : '+(L?L.name:''); }); [].forEach.call(document.querySelectorAll('#ssa3 .lyn'),function(e){ e.textContent=L?L.name:''; });
  [].forEach.call(document.querySelectorAll('#ssa3 .lch'),function(e){ var nm=L?L.name:''; e.querySelector('.lcn').textContent=nm; e.querySelector('.lcd').style.background=layerCol(L); if(e.__ln!==undefined&&e.__ln!==nm){ e.classList.remove('lpulse'); void e.offsetWidth; e.classList.add('lpulse'); } e.__ln=nm; });
  var se=document.getElementById('ssa3st'); if(se) se.innerHTML=stampPreview(st.stamp,'currentColor');
  var tt=document.getElementById('ssa3tt'); if(tt){ if(document.documentElement.classList.contains('ssa3ss')) tt.innerHTML=esc(docTitle())+' <span class="tln">(<span class="tli">'+ico('layers')+'</span>'+esc(L?L.name:'')+')</span>'; else tt.textContent=docTitle()+' ('+(L?L.name:'')+')'; }
