@@ -1033,7 +1033,7 @@ function toggleZW(force){ var on=force==null?!ZW.on:force; if(on===ZW.on) return
  // iOS prend l'écriture prolongée pour un appui long : pas de sélection de texte ni de menu « Copier… » dans la loupe
  [p,f].forEach(function(el){ el.addEventListener('touchstart',function(e){ if(!e.target.closest('button')){ e.preventDefault(); try{ getSelection().removeAllRanges(); }catch(_){} } },{passive:false});
   ['selectstart','contextmenu','dragstart'].forEach(function(t){ el.addEventListener(t,function(e){ e.preventDefault(); }); }); });
- zwLayout(); var c=sc.getBoundingClientRect(), vis=MAP.systems.filter(function(Y){ var q=zwScr(0,Y.top); return q[1]>c.top&&q[1]<c.bottom-p.offsetHeight-40; })[0]||firstSys(); zwFit(vis,null);
+ ZW.pt=false; zwLayout(); var c=sc.getBoundingClientRect(), vis=MAP.systems.filter(function(Y){ var q=zwScr(0,Y.top); return q[1]>c.top&&q[1]<c.bottom-p.offsetHeight-40; })[0]||firstSys(); zwFit(vis,null); zwSide();
  p.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; e.stopPropagation(); var a=b.dataset.a;
   clearTimeout(ZW.advT); ZW.mx=-1e9; if(a==='x') toggleZW(false); else if(a==='l') ZW.x-=ZW.w*0.5; else if(a==='r') ZW.x+=ZW.w*0.5; else if(a==='nl') zwNext(); });
  // taquet (comme les tabulations de Word) : régler la largeur de la zone bleue d'avance automatique
