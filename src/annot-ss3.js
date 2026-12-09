@@ -1014,7 +1014,7 @@ function toggleZW(force){ var on=force==null?!ZW.on:force; if(on===ZW.on) return
   ['selectstart','contextmenu','dragstart'].forEach(function(t){ el.addEventListener(t,function(e){ e.preventDefault(); }); }); });
  zwLayout(); var c=sc.getBoundingClientRect(), vis=MAP.systems.filter(function(Y){ var q=zwScr(0,Y.top); return q[1]>c.top&&q[1]<c.bottom-p.offsetHeight-40; })[0]||firstSys(); zwFit(vis,null);
  p.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; e.stopPropagation(); var a=b.dataset.a;
-  if(a==='x') toggleZW(false); else if(a==='l') ZW.x-=ZW.w*0.5; else if(a==='r') ZW.x+=ZW.w*0.5; else if(a==='nl') zwNext(); });
+  clearTimeout(ZW.advT); ZW.mx=-1e9; if(a==='x') toggleZW(false); else if(a==='l') ZW.x-=ZW.w*0.5; else if(a==='r') ZW.x+=ZW.w*0.5; else if(a==='nl') zwNext(); });
  // taquet (comme les tabulations de Word) : régler la largeur de la zone bleue d'avance automatique
  var th=p.querySelector('.zwh'), td=null;
  th.addEventListener('pointerdown',function(e){ e.preventDefault(); e.stopPropagation(); td=e.pointerId; try{ th.setPointerCapture(e.pointerId); }catch(_){} });
@@ -1023,11 +1023,13 @@ function toggleZW(force){ var on=force==null?!ZW.on:force; if(on===ZW.on) return
  // écrire dans le panneau : chaque point est ramené dans le cadre de la partition
  var cvs=ZW.cv;
  function map(ev){ var r=cvs.getBoundingClientRect(), x=ZW.x+(ev.clientX-r.left)/r.width*ZW.w, y=ZW.y+(ev.clientY-r.top)/r.height*ZW.h, q=zwScr(x,y); return {clientX:q[0],clientY:q[1],pointerId:ev.pointerId,pointerType:ev.pointerType,pressure:ev.pressure,isTrusted:true,getCoalescedEvents:function(){ return (ev.getCoalescedEvents?ev.getCoalescedEvents():[ev]).map(map); }}; }
- cvs.addEventListener('pointerdown',function(e){ if(e.pointerType==='touch'&&st.penSess&&!st.fingerDraw) return; e.preventDefault(); e.stopPropagation(); try{ cvs.setPointerCapture(e.pointerId); }catch(_){} closePops(); ZW.ptr=e.pointerId; startTool(map(e)); });
+ cvs.addEventListener('pointerdown',function(e){ if(e.pointerType==='touch'&&st.penSess&&!st.fingerDraw) return; e.preventDefault(); e.stopPropagation(); try{ cvs.setPointerCapture(e.pointerId); }catch(_){} closePops(); clearTimeout(ZW.advT); ZW.ptr=e.pointerId; startTool(map(e)); });
  cvs.addEventListener('pointermove',function(e){ if(ZW.ptr!==e.pointerId||!cur) return; e.preventDefault(); moveTool(map(e)); });
  ['pointerup','pointercancel'].forEach(function(t){ cvs.addEventListener(t,function(e){ if(ZW.ptr!==e.pointerId) return; ZW.ptr=null; var P=cur&&cur.P; if(cur){ if(t==='pointerup') endTool(); else cancelCur(); }
   // avance automatique : on a écrit dans la zone bleue du bord droit, le cadre glisse
-  if(P&&P.length&&t==='pointerup'){ var mx=Math.max.apply(null,P.map(function(q){ return q[0]; })); if(mx>ZW.x+ZW.w*(1-(st.zwM||0.2))){ ZW.x=mx-ZW.w*0.15; if(ZW.x>ZW.R) zwNext(); } } }); });
+  // attendre un instant : en écriture script on lève le stylet entre deux lettres (mf), le saut ne doit pas couper le mot
+  if(P&&P.length&&t==='pointerup'){ var mx=Math.max.apply(null,P.map(function(q){ return q[0]; })); ZW.mx=Math.max(ZW.mx||-1e9,mx);
+   if(ZW.mx>ZW.x+ZW.w*(1-(st.zwM||0.2))){ clearTimeout(ZW.advT); ZW.advT=setTimeout(function(){ if(ZW.ptr!=null||!ZW.on) return; ZW.x=ZW.mx-ZW.w*0.15; ZW.mx=-1e9; if(ZW.x>ZW.R) zwNext(); },800); } } }); });
  // déplacer le cadre bleu sur la partition ; au lâcher il se recale sur la portée la plus proche
  f.addEventListener('pointerdown',function(e){ e.preventDefault(); e.stopPropagation(); try{ f.setPointerCapture(e.pointerId); }catch(_){} ZW.fd={x:e.clientX,y:e.clientY,x0:ZW.x,y0:ZW.y}; });
  f.addEventListener('pointermove',function(e){ if(!ZW.fd) return; ZW.x=ZW.fd.x0+(e.clientX-ZW.fd.x)/Z.s; ZW.y=ZW.fd.y0+(e.clientY-ZW.fd.y)/Z.s; });
