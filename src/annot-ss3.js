@@ -565,7 +565,8 @@ var CTL_DEF={
  layerChip:{html:function(){ return '<span class="lch"><i class="lcd"></i><span class="lcn"></span></span>'; },tip:'Calque actif — touchez pour changer de calque',cls:'lchb',fn:function(b){ if(pops.layers.classList.contains('on')){ closePops(); return; } renderLayers(); openPop(pops.layers,b); }},
  title:{html:function(){ return '<span id="ssa3tt"></span>'; },tip:'Calques',cls:'ttl',fn:function(b){ if(pops.layers.classList.contains('on')){ closePops(); return; } renderLayers(); openPop(pops.layers,b); }}};
 var LCOLS=['#f3a42d','#4aa3ff','#5ad18a','#ff6b8b','#b48cff','#ffd400','#33d1c6'];
-function layerCol(L){ if(!L) return '#888'; var h=0, k=String(L.id); for(var i=0;i<k.length;i++) h=(h*31+k.charCodeAt(i))|0; return LCOLS[Math.abs(h)%LCOLS.length]; }
+var LFIX={'mes annotations':'#4aa3ff','annotations':'#4aa3ff','eleve':'#5ad18a','professeur':'#f3a42d','prof':'#f3a42d'};
+function layerCol(L){ if(!L) return '#888'; var k=String(L.name||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); if(LFIX[k]) return LFIX[k]; var h=0; for(var i=0;i<k.length;i++) h=(h*31+k.charCodeAt(i))|0; return LCOLS[Math.abs(h)%LCOLS.length]; } // couleur tirée du nom : la même sur tous les appareils
 function docTitle(){ return (document.title||'Partition').replace(/\s*[|·–-]\s*Soundslice\s*$/i,'').trim(); }
 function F(g,k){ return STAMPS.filter(function(x){ return x[0]===g&&(!k||x[1]===k); })[0]||[g,k||'g']; }
 function Fm(cps){ return cps.map(function(c){ return F(String.fromCodePoint(c),'m'); }); }
@@ -1117,7 +1118,8 @@ function vShape(a,apex,b,sp){ // deux branches depuis la pointe : soufflet < ou 
  var ang=Math.acos(Math.max(-1,Math.min(1,(u[0]*v[0]+u[1]*v[1])/lu/lv)))*180/Math.PI; if(ang<5||ang>70) return null;
  var bx=u[0]/lu+v[0]/lv, by=u[1]/lu+v[1]/lv; if(Math.abs(by)>0.5*Math.abs(bx)) return null; // soufflet couché
  var m=[(a[0]+b[0])/2,(a[1]+b[1])/2], L=Math.hypot(m[0]-apex[0],m[1]-apex[1]), dir=[(m[0]-apex[0])/L,(m[1]-apex[1])/L], op=[apex[0]+dir[0]*(lu+lv)/2,apex[1]+dir[1]*(lu+lv)/2];
- return bx>0?{k:'cresc',a:apex,b:op}:{k:'decresc',a:op,b:apex}; }
+ var hy=(apex[1]+op[1])/2, A=[apex[0],hy], O=[op[0],hy]; // un soufflet est toujours horizontal
+ return bx>0?{k:'cresc',a:A,b:O}:{k:'decresc',a:O,b:A}; }
 function recog(P,sp){ if(P.length<4) return null;
  var xs=P.map(function(p){ return p[0]; }), ys=P.map(function(p){ return p[1]; }), x0=Math.min.apply(null,xs), x1=Math.max.apply(null,xs), y0=Math.min.apply(null,ys), y1=Math.max.apply(null,ys), W=x1-x0, H=y1-y0, size=Math.max(W,H);
  if(size<1.5*sp) return null; // trop petit : une lettre, un chiffre, un point
