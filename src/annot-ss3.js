@@ -659,9 +659,9 @@ function gripify(b,f){ var y0=null, t0=0, dk=null;
 function curDock(){ if(st.dock) return st.dock; return st.barY!=null?'free':(st.top?'top':'bottom'); }
 function isVert(){ var d=curDock(); return d==='left'||d==='right'; }
 function dockAt(x,y){ var r=sc.getBoundingClientRect(), t=Math.max(0,r.top), bt=Math.min(innerHeight,r.bottom), l=Math.max(0,r.left), rt=Math.min(innerWidth,r.right), W=rt-l, H=bt-t;
- if(x-l<Math.max(70,W*0.12)) return 'left'; if(rt-x<Math.max(70,W*0.12)) return 'right'; if(y-t<Math.max(50,H*0.07)) return 'top'; if(bt-y<Math.max(50,H*0.07)) return 'bottom'; return 'free'; } // ailleurs : la barre reste horizontale là où on la pose, comme dans forScore
+ if(x-l<Math.max(70,W*0.12)) return 'left'; if(rt-x<Math.max(70,W*0.12)) return 'right'; return 'free'; } // ailleurs : la barre reste horizontale là où on la pose, comme dans forScore
 var dockEl=null;
-function showDocks(on){ if(!dockEl){ dockEl=document.createElement('div'); dockEl.id='ssa3docks'; ['top','bottom','left','right'].forEach(function(k){ var z=document.createElement('i'); z.dataset.k=k; dockEl.appendChild(z); }); document.body.appendChild(dockEl); }
+function showDocks(on){ if(!dockEl){ dockEl=document.createElement('div'); dockEl.id='ssa3docks'; ['left','right'].forEach(function(k){ var z=document.createElement('i'); z.dataset.k=k; dockEl.appendChild(z); }); document.body.appendChild(dockEl); }
  if(!on){ dockEl.style.display='none'; return; } var r=sc.getBoundingClientRect(), t=Math.max(0,r.top), bt=Math.min(innerHeight,r.bottom), l=Math.max(0,r.left), rt=Math.min(innerWidth,r.right), W=rt-l, H=bt-t;
  dockEl.style.display='block'; [].forEach.call(dockEl.children,function(z){ var k=z.dataset.k, st2=z.style;
   if(k==='top'||k==='bottom'){ st2.width=(W*0.4)+'px'; st2.height='34px'; st2.left=(l+W*0.3)+'px'; st2.top=(k==='top'?t+10:bt-44)+'px'; }
