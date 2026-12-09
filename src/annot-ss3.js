@@ -726,10 +726,10 @@ function renderMoreTools(anc){ var d=pops.more.querySelector('.mtools'); if(!d) 
   b.addEventListener('click',function(e){ e.stopPropagation(); closePops(); var a2=(id==='layers'&&CTL.layerChip&&CTL.layerChip[0])||anc; df.fn(a2,e); syncBar(); }); d.appendChild(b); }); }
 // apprendre l'écriture des nuances : chaque signe deux fois, gardé sur cet appareil
 function learnDyn(){ var seq=[]; DYN.forEach(function(d){ seq.push(d,d); }); var k=0, S=[], cur2=null, U=userDyn();
- var ov=document.createElement('div'); ov.id='ssa3learn'; ov.innerHTML='<div class="card"><button data-a="close" class="x">✕</button><div class="hd">Écrivez <b class="tg"></b> comme d’habitude <span class="pg"></span></div><canvas width="640" height="300"></canvas><div class="bt"><button data-a="clr">Effacer</button><button data-a="skip">Passer</button><button data-a="ok" class="ok">Suivant</button></div><p>Ensuite, sur la partition : écrivez la nuance et gardez le stylet immobile un instant à la fin du dernier trait. <button data-a="reset" class="lk">Oublier mon écriture</button></p></div>';
+ var ov=document.createElement('div'); ov.id='ssa3learn'; ov.innerHTML='<div class="card"><button data-a="close" class="x">✕</button><div class="hd">Écrivez <b class="tg"></b> comme d’habitude <span class="pg"></span></div><canvas width="640" height="300"></canvas><div class="bt"><button data-a="clr">Effacer</button><button data-a="skip">Passer</button><button data-a="ok" class="ok">Suivant</button></div><p>Ensuite, sur la partition : écrivez la nuance et gardez le stylet immobile un instant à la fin du dernier trait. <button data-a="reset" class="lk">Oublier mon écriture</button> · <button data-a="export" class="lk">Exporter mes exemples</button></p></div>';
  document.body.appendChild(ov); var cv2=ov.querySelector('canvas'), cx=cv2.getContext('2d');
  function bg(){ cx.clearRect(0,0,640,300); cx.strokeStyle='rgba(0,0,0,.12)'; cx.lineWidth=2; for(var i=0;i<5;i++){ cx.beginPath(); cx.moveTo(20,60+i*28); cx.lineTo(620,60+i*28); cx.stroke(); } cx.strokeStyle='#1d1d1f'; cx.lineWidth=5; cx.lineCap=cx.lineJoin='round'; S.forEach(function(Q){ cx.beginPath(); Q.forEach(function(q,i){ if(i) cx.lineTo(q[0],q[1]); else cx.moveTo(q[0],q[1]); }); cx.stroke(); }); }
- function show(){ if(k>=seq.length){ close(); toast('Merci : vos nuances sont apprises. Écrivez-les et gardez le stylet immobile un instant.',3500); return; } var d=seq[k]; ov.querySelector('.tg').innerHTML='<span style="font-family:soundslice,Bravura,serif;font-size:40px;vertical-align:-10px">'+String.fromCodePoint(d[1])+'</span> ('+d[0]+')'; ov.querySelector('.pg').textContent=(k+1)+'/'+seq.length; S=[]; bg(); }
+ function show(){ if(k>=seq.length){ close(); toast('Merci : vos nuances sont apprises. Écrivez-les et gardez le stylet immobile un instant.',3500); return; } var d=seq[k]; var gg=dynGlyph(d); ov.querySelector('.tg').innerHTML=(gg.k==='m'?'<span style="font-family:soundslice,Bravura,serif;font-size:40px;vertical-align:-10px">'+gg.g+'</span>':'<span style="font:700 26px Georgia,serif">'+esc(gg.g)+'</span>')+' ('+(d[0]===','?'respiration':/\d/.test(d[0])?'doigté '+d[0]:d[0])+')'; ov.querySelector('.pg').textContent=(k+1)+'/'+seq.length; S=[]; bg(); }
  function xy(e){ var r=cv2.getBoundingClientRect(); return [(e.clientX-r.left)*640/r.width,(e.clientY-r.top)*300/r.height]; }
  cv2.addEventListener('pointerdown',function(e){ e.preventDefault(); e.stopPropagation(); try{ cv2.setPointerCapture(e.pointerId); }catch(_){} cur2=[xy(e)]; S.push(cur2); bg(); });
  cv2.addEventListener('pointermove',function(e){ if(!cur2) return; e.preventDefault(); var evs=e.getCoalescedEvents?e.getCoalescedEvents():[e]; (evs.length?evs:[e]).forEach(function(ev){ cur2.push(xy(ev)); }); bg(); });
@@ -738,6 +738,7 @@ function learnDyn(){ var seq=[]; DYN.forEach(function(d){ seq.push(d,d); }); var
  ov.addEventListener('pointerdown',function(e){ e.stopPropagation(); });
  ov.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; e.stopPropagation(); var a=b.dataset.a;
   if(a==='close'){ close(); return; } if(a==='clr'){ S=[]; bg(); return; } if(a==='skip'){ k++; show(); return; }
+  if(a==='export'){ var U2=userDyn(); if(!Object.keys(U2).length){ toast('Aucun exemple enregistré pour l’instant.',2000); return; } var bl=new Blob([JSON.stringify({v:1,date:new Date().toISOString(),ua:navigator.userAgent,ex:U2})],{type:'application/json'}), ln=document.createElement('a'); ln.href=URL.createObjectURL(bl); ln.download='mes-nuances-soundslice.json'; document.body.appendChild(ln); ln.click(); setTimeout(function(){ URL.revokeObjectURL(ln.href); ln.remove(); },2000); toast('Fichier « mes-nuances-soundslice.json » créé : envoyez-le pour enrichir les modèles intégrés.',3500); return; }
   if(a==='reset'){ try{ localStorage.removeItem('ssAnn3:dynT'); }catch(_){} U={}; DYNT=null; toast('Écriture oubliée : seuls les modèles de base restent.',2500); return; }
   if(a==='ok'){ if(!S.length){ toast('Écrivez le signe dans le cadre.',1500); return; } var n=seq[k][0]; (U[n]=U[n]||[]).push(S.map(function(Q){ return Q.filter(function(q,i){ return i%2===0||i===Q.length-1; }).map(function(q){ return [Math.round(q[0]),Math.round(q[1])]; }); })); if(U[n].length>4) U[n].shift();
    try{ localStorage.setItem('ssAnn3:dynT',JSON.stringify(U)); }catch(_){} DYNT=null; k++; show(); } });
@@ -1142,7 +1143,8 @@ function recog2(Q,P,sp){ // soufflet tracé en deux traits
  qe.forEach(function(q,i){ pe.forEach(function(p,j){ var dd=Math.hypot(q[0]-p[0],q[1]-p[1]); if(!best||dd<best.d) best={d:dd,i:i,j:j}; }); });
  if(best.d>1.3*sp) return null; var apex=[(qe[best.i][0]+pe[best.j][0])/2,(qe[best.i][1]+pe[best.j][1])/2]; return vShape(qe[1-best.i],apex,pe[1-best.j],sp); }
 // ---- reconnaissance des nuances écrites ($P : nuage de points, ordre et sens des traits indifférents) ----
-var DYN=[['p',0xE520],['pp',0xE52B],['mp',0xE52C],['mf',0xE52D],['f',0xE522],['ff',0xE52F],['sfz',0xE539],['fp',0xE534]];
+var DYN=[['p',0xE520],['pp',0xE52B],['mp',0xE52C],['mf',0xE52D],['f',0xE522],['ff',0xE52F],['sfz',0xE539],['fp',0xE534],['1','1','serif'],['2','2','serif'],['3','3','serif'],['4','4','serif'],['5','5','serif'],[',',0xE4CE]]; // nuances, doigtés, respiration
+function dynGlyph(d){ return typeof d[1]==='number'?{g:String.fromCodePoint(d[1]),k:'m',size:2.8}:{g:d[1],k:d[2],size:2.0}; }
 function arcP(cx,cy,rx,ry,a0,a1,n){ var o=[]; for(var i=0;i<=n;i++){ var t=(a0+(a1-a0)*i/n)*Math.PI/180; o.push([cx+rx*Math.cos(t),cy+ry*Math.sin(t)]); } return o; }
 var LETTERS={ // hauteur d'x = 1, ligne de base y = 1 ; plusieurs façons d'écrire chaque lettre
  p:[{w:0.8,s:[[[0.2,0],[0.08,0.85],[-0.05,1.7]],arcP(0.42,0.5,0.32,0.46,200,560,16)]}, // penché, jambe + panse
@@ -1154,7 +1156,14 @@ var LETTERS={ // hauteur d'x = 1, ligne de base y = 1 ; plusieurs façons d'écr
     {w:0.6,s:[[[0.62,-0.85],[0.45,-1.0],[0.25,-0.9],[0.2,-0.5],[0.2,1]],[[-0.05,0.05],[0.5,0.05]]]}, // droit, d'imprimerie
     {w:0.7,s:[[[0.75,-0.7],[0.6,-1.0],[0.42,-0.8],[0.3,0.1],[0.18,1.2],[0.05,1.6],[-0.05,1.5],[0.1,1.1],[0.4,0.95]],[[0,0.1],[0.6,0.1]]]}], // cursive, boucle en bas
  s:[{w:0.6,s:[[[0.55,0.12],[0.38,0],[0.15,0.08],[0.15,0.35],[0.42,0.55],[0.48,0.82],[0.28,1],[0.02,0.9]]]}],
- z:[{w:0.6,s:[[[0.02,0.05],[0.55,0.05],[0.02,1],[0.55,1],[0.62,1.25]]]}]};
+ z:[{w:0.6,s:[[[0.02,0.05],[0.55,0.05],[0.02,1],[0.55,1],[0.62,1.25]]]}],
+ // chiffres de doigté (hauteur 1) et virgule de respiration
+ '1':[{w:0.4,s:[[[0.1,0.2],[0.35,0],[0.35,1]]]},{w:0.3,s:[[[0.2,0],[0.18,1]]]},{w:0.5,s:[[[0.1,0.2],[0.3,0],[0.3,1]],[[0.05,1],[0.5,1]]]}],
+ '2':[{w:0.65,s:[[[0.05,0.25],[0.3,0],[0.6,0.15],[0.55,0.45],[0.05,1],[0.65,1]]]},{w:0.65,s:[[[0.05,0.2],[0.35,0],[0.6,0.2],[0.5,0.5],[0.1,0.95],[0.05,1],[0.65,0.95]]]}],
+ '3':[{w:0.6,s:[[[0.05,0.1],[0.45,0],[0.55,0.25],[0.25,0.5],[0.58,0.72],[0.45,1],[0.03,0.9]]]},{w:0.6,s:[[[0.05,0.05],[0.55,0.05],[0.25,0.45],[0.58,0.65],[0.45,1],[0.03,0.9]]]}],
+ '4':[{w:0.65,s:[[[0.45,0],[0,0.65],[0.65,0.65]],[[0.45,0.2],[0.45,1]]]},{w:0.65,s:[[[0.1,0],[0.05,0.6],[0.6,0.6]],[[0.5,0.2],[0.5,1]]]},{w:0.65,s:[[[0.1,0],[0.05,0.6],[0.55,0.6],[0.5,0],[0.5,1]]]}],
+ '5':[{w:0.62,s:[[[0.6,0],[0.15,0],[0.1,0.45],[0.45,0.4],[0.62,0.65],[0.45,1],[0.05,0.9]]]},{w:0.62,s:[[[0.12,0],[0.08,0.45],[0.45,0.4],[0.62,0.65],[0.45,1],[0.05,0.9]],[[0.12,0],[0.6,0]]]}],
+ ',':[{w:0.4,s:[arcP(0.25,0.18,0.14,0.16,0,360,10).concat([[0.36,0.3],[0.3,0.65],[0.12,0.95]])]},{w:0.35,s:[[[0.22,0],[0.36,0.12],[0.36,0.4],[0.25,0.7],[0.05,0.95]]]}]};
 function wordVariants(w){ var acc=[{x:0,s:[]}]; w.split('').forEach(function(ch){ var n=[]; acc.forEach(function(A){ LETTERS[ch].forEach(function(L){ n.push({x:A.x+L.w+0.08,s:A.s.concat(L.s.map(function(S){ return S.map(function(p){ return [p[0]+A.x,p[1]]; }); }))}); }); }); acc=n; }); return acc.map(function(A){ return A.s; }); }
 function wordStrokes(w){ return wordVariants(w)[0]; }
 var PN=32;
@@ -1204,22 +1213,24 @@ function pfFeat(S){ var B=sbox([].concat.apply([],S)), H=B[3]-B[1]||1, bar=false
  S.forEach(function(P){ var b=sbox(P), w=b[2]-b[0], h=b[3]-b[1]; if(w>0.2*H&&w<1.1*H&&h<0.3*w) bar=true; // trait court et couché : la barre du f
   for(var i=0;i<P.length;i++){ var L=0; for(var j=i+1;j<P.length;j++){ L+=Math.hypot(P[j][0]-P[j-1][0],P[j][1]-P[j-1][1]); if(L>0.7*H&&Math.hypot(P[j][0]-P[i][0],P[j][1]-P[i][1])<0.12*H){ loop=true; break; } } if(loop) break; } }); // le tracé revient sur lui-même : la panse du p
  return {bar:bar,loop:loop}; }
-function readLetter(S){ var C=pCloud(S); if(!C) return null; var M={}; var gb=1e9; letterTemplates().forEach(function(t){ var d=pMatch(C,t.c,Math.min(M[t.n]||1e9,gb*1.45)); if(!M[t.n]||d<M[t.n]) M[t.n]=d; if(d<gb) gb=d; }); // au-delà, le modèle ne peut ni gagner ni changer la décision
+// chiffres et virgule : critères plus exigeants (une lettre ou une nuance mal découpée ne doit pas devenir un doigté)
+function readLetter(S,only){ var C=pCloud(S); if(!C) return null; var M={}; var gb=1e9; letterTemplates().forEach(function(t){ if(only&&only.indexOf(t.n)<0) return; var d=pMatch(C,t.c,Math.min(M[t.n]||1e9,gb*1.45)); if(!M[t.n]||d<M[t.n]) M[t.n]=d; if(d<gb) gb=d; }); // au-delà, le modèle ne peut ni gagner ni changer la décision
  var L=Object.keys(M).sort(function(a,b){ return M[a]-M[b]; }), n=L[0], d=M[n], d2=M[L[1]];
  if((n==='p'||n==='f')&&(L[1]==='p'||L[1]==='f')){ var F=pfFeat(S); if(F.bar&&!F.loop){ n='f'; d=M.f; d2=M.p; } else if(F.loop&&!F.bar){ n='p'; d=M.p; d2=M.f; } else if(d2<d*1.15) return null; }
- var ok=(d<=1.35&&d2>=d*1.1)||(d<=1.9&&d2>=d*1.4); if((n==='f'||n==='p')&&d>1.0){ var F2=pfFeat(S); if(n==='f'&&!F2.bar) ok=false; if(n==='p'&&!F2.loop) ok=false; } // un f a sa barre, un p sa panse (écarte 1, n…) // proche du modèle, ou nettement plus proche que de toute autre lettre
+ var ok=(d<=1.35&&d2>=d*1.1)||(d<=1.9&&d2>=d*1.4); if('12345,'.indexOf(n)>=0) ok=(d<=1.15&&d2>=d*1.15)||(d<=1.6&&d2>=d*1.5); if((n==='f'||n==='p')&&d>1.0){ var F2=pfFeat(S); if(n==='f'&&!F2.bar) ok=false; if(n==='p'&&!F2.loop) ok=false; } // un f a sa barre, un p sa panse (écarte 1, n…) // proche du modèle, ou nettement plus proche que de toute autre lettre
  return ok?{n:n,d:d}:null; }
-function readWord(strokes){ var G=splitLetters(strokes); if(G.length>3) return null; var w='', dm=0; for(var i=0;i<G.length;i++){ var r=readLetter(G[i].S); if(!r) return null; w+=r.n; dm=Math.max(dm,r.d); }
+// chiffres et virgule : seulement pour un signe isolé ; très petit : doigté ou respiration, pas une lettre
+function readWord(strokes,sp){ var G=splitLetters(strokes); if(G.length>3) return null; var w='', dm=0, only=G.length>1?'pmfsz':null; if(!only&&sp){ var bb=G[0].b; if(bb[3]-bb[1]<1.2*sp) only='12345,'; } for(var i=0;i<G.length;i++){ var r=readLetter(G[i].S,only); if(!r) return null; w+=r.n; dm=Math.max(dm,r.d); }
  return DYN.some(function(x){ return x[0]===w; })?{n:w,d:dm}:null; }
 var dynMiss=0, dynHinted=0;
 function userDyn(){ try{ return JSON.parse(localStorage.getItem('ssAnn3:dynT')||'{}'); }catch(e){ return {}; } }
 function dynFor(strokes,sp){ var xs=[], ys=[]; strokes.forEach(function(S){ S.forEach(function(q){ xs.push(q[0]); ys.push(q[1]); }); }); var W=Math.max.apply(null,xs)-Math.min.apply(null,xs), H=Math.max.apply(null,ys)-Math.min.apply(null,ys);
  if(H<0.8*sp||H>7*sp||W>12*sp) return null; if(!DYNT) DYNT=dynTemplates(userDyn()); var U=DYNT.filter(function(t){ return t.u; }), r=null;
  if(U.length){ r=dynRecog(strokes,U); if(r&&(r.d>1.6||r.d2<r.d*1.05)) r=null; } // 1) votre écriture apprise
- if(!r) r=readWord(strokes); // 2) lettre par lettre (écriture script)
+ if(!r) r=readWord(strokes,sp); // 2) lettre par lettre (écriture script)
  if(!r){ r=dynRecog(strokes,DYNT.filter(function(t){ return !t.u; })); if(r&&(r.d>1.3||r.d2<r.d*1.12)) r=null; } // 3) mot entier (écriture liée)
  if(!r){ dynMiss=1; return null; } // en cas de doute, on ne transforme rien
- var g0=DYN.filter(function(x){ return x[0]===r.n; })[0]; return {dyn:String.fromCodePoint(g0[1]),name:r.n,cx:(Math.max.apply(null,xs)+Math.min.apply(null,xs))/2,cy:(Math.max.apply(null,ys)+Math.min.apply(null,ys))/2}; }
+ var g0=dynGlyph(DYN.filter(function(x){ return x[0]===r.n; })[0]); return {dyn:g0.g,dk:g0.k,dsz:g0.size,name:r.n,cx:(Math.max.apply(null,xs)+Math.min.apply(null,xs))/2,cy:(Math.max.apply(null,ys)+Math.min.apply(null,ys))/2}; }
 function holdSnap(){ var c=cur; if(!c||!c.P||c.snap||c.rul||!c.pre||c.pre.hl||!MAP) return; var sp=spAt(c.P[0][1]), r=null, prev=[], prevIds=[];
  // traits proches écrits juste avant (5 s) : une nuance en script se fait en plusieurs gestes, avec des pauses
  var now=Date.now(); RECENT=RECENT.filter(function(R){ return now-R.t<5000&&geo[R.id]; });
@@ -1235,7 +1246,7 @@ function holdSnap(){ var c=cur; if(!c||!c.P||c.snap||c.rul||!c.pre||c.pre.hl||!M
  if(!r) r=recog(c.P,sp);
  if(!r&&!prev.length) r=dynFor([c.P],sp); // traits écrits ensemble : reconnus ensemble ou pas du tout
  if(!r){ if(dynMiss&&!dynHinted&&!Object.keys(userDyn()).length){ dynHinted=1; toast('Nuance non reconnue. Pour une reconnaissance fiable, apprenez-lui votre écriture : menu … › Apprendre mes nuances.',4500); } dynMiss=0; return; } r.sp=sp; c.snap=r;
- if(r.dyn){ c.el.setAttribute('d',''); (r.ids||[]).forEach(function(id){ [].forEach.call(g.querySelectorAll('[data-id="'+id+'"]'),function(x){ x.style.opacity='0'; }); }); g.insertAdjacentHTML('beforeend',stampMarkup(r.dyn,'m',r.cx,r.cy,2.8*sp,c.pre.c,'data-pv="1"')); return; }
+ if(r.dyn){ c.el.setAttribute('d',''); (r.ids||[]).forEach(function(id){ [].forEach.call(g.querySelectorAll('[data-id="'+id+'"]'),function(x){ x.style.opacity='0'; }); }); g.insertAdjacentHTML('beforeend',stampMarkup(r.dyn,r.dk,r.cx,r.cy,r.dsz*sp,c.pre.c,'data-pv="1"')); return; }
  c.el.setAttribute('d',partsD(shapeParts(r.k,r.a,r.b,sp,c.pre.w),r.a,r.b)); c.el.setAttribute('stroke-width',Math.max(0.6,c.pre.w*sp));
  if(r.prev){ var pe=g.querySelectorAll('[data-id="'+r.prev+'"]'); [].forEach.call(pe,function(x){ x.style.opacity='0.15'; }); } }
 function endTool(){
@@ -1253,7 +1264,7 @@ function endTool(){
  if(c.objmv){ if(Math.hypot(c.dx,c.dy)>3/Z.s){ push(); moveItems([c.objmv],c.dx,c.dy,false); save(); draw(); } else { draw(); if(c.it.type==='text') openText(null,c.it); } return; }
  if(c.shape){ if(Math.hypot(c.b[0]-c.a[0],c.b[1]-c.a[1])<4/Z.s){ draw(); return; } var add=shapeItems(c.shape,c.a,c.b,c.sp,c.c,st.shapeW);
   if(add.length){ push(); add.forEach(function(it){ store.items.push(it); }); save(); } draw(); return; }
- if(c.snap&&c.snap.dyn){ var rd=c.snap, a3=placeAt(rd.cx,rd.cy); if(a3){ push(); if(rd.ids) store.items=store.items.filter(function(i){ return rd.ids.indexOf(i.id)<0; }); store.items.push(Object.assign({id:uid(),t:Date.now(),layer:store.active,type:'stamp',g:rd.dyn,k:'m',size:2.8,c:c.pre.c},a3)); lastInk=null; save(); } draw(); return; }
+ if(c.snap&&c.snap.dyn){ var rd=c.snap, a3=placeAt(rd.cx,rd.cy); if(a3){ push(); if(rd.ids) store.items=store.items.filter(function(i){ return rd.ids.indexOf(i.id)<0; }); store.items.push(Object.assign({id:uid(),t:Date.now(),layer:store.active,type:'stamp',g:rd.dyn,k:rd.dk,size:rd.dsz,c:c.pre.c},a3)); lastInk=null; save(); } draw(); return; }
  if(c.snap){ var r=c.snap, add2=shapeItems(r.k,r.a,r.b,r.sp,c.pre.c,c.pre.w);
   if(add2.length){ push(); if(r.prev) store.items=store.items.filter(function(i){ return i.id!==r.prev; }); add2.forEach(function(it){ store.items.push(it); }); lastInk=null; save(); } draw(); return; }
  if(MAP){ var pr=c.pre, P2=c.rul?c.P:simplify(c.P), avg=c.prs.reduce(function(a,b){ return a+b; },0)/c.prs.length;
@@ -1497,7 +1508,11 @@ function openText(a,item){ if(txtEd){ if(txtEd.inp.value.trim()||txtEd.edit) com
  P.classList.add('on'); try{ inp.focus(); }catch(e){} setTimeout(function(){ if(txtEd&&txtEd.inp===inp) inp.focus(); },80); } // focus immédiat : iOS n'ouvre le clavier que pendant le geste
 function commitText(){ if(!txtEd) return; var t=txtEd.inp.value.trim(), ed=txtEd.edit;
  if(ed){ var it0=store.items.filter(function(i){ return i.id===ed; })[0]; if(it0&&t!==it0.text){ push(); if(t) it0.text=t; else store.items=store.items.filter(function(i){ return i.id!==ed; }); save(); } }
- else if(t){ push(); store.items.push(Object.assign({id:uid(),t:Date.now(),layer:store.active,type:'text',text:t,size:txtEd.size,c:txtEd.c},txtEd.a)); save(); } closeText(); draw(); }
+ else if(t){ push(); var dn=TXTDYN[t.toLowerCase().replace(/\s+/g,'')];
+  if(dn) store.items.push(Object.assign({id:uid(),t:Date.now(),layer:store.active,type:'stamp',g:String.fromCodePoint(dn),k:'m',size:2.8,c:txtEd.c},txtEd.a));
+  else store.items.push(Object.assign({id:uid(),t:Date.now(),layer:store.active,type:'text',text:t,size:txtEd.size,c:txtEd.c},txtEd.a)); save(); } closeText(); draw(); }
+// une nuance tapée ou écrite avec Scribble dans l'outil Texte devient le vrai signe
+var TXTDYN={ppp:0xE52A,pp:0xE52B,p:0xE520,mp:0xE52C,mf:0xE52D,f:0xE522,ff:0xE52F,fff:0xE530,fp:0xE534,sf:0xE536,sfz:0xE539,sfp:0xE537,fz:0xE535,rfz:0xE53C};
 function closeText(){ if(!txtEd) return; var ed=txtEd.edit; if(txtEd.mk.parentNode) txtEd.mk.parentNode.removeChild(txtEd.mk); pops.text.classList.remove('on'); try{ txtEd.inp.blur(); }catch(e){} txtEd=null; if(ed) draw(); }
 function placeAt(x,y){ var F=firstSys(); if(F&&y<F.top-2.5*F.sp) return {pg:[r3((x-centerX())/F.sp), r3((y-F.top)/F.sp)]}; var Y=sysAt(y); return Y?{at:anchor(x,y,Y)}:null; }
 function cancelCur(){ if(cur&&cur.ht) clearTimeout(cur.ht); var gm=cur&&cur.gm; if(cur&&cur.el&&cur.el.parentNode) cur.el.parentNode.removeChild(cur.el); cur=null; if(gm) draw(); }
