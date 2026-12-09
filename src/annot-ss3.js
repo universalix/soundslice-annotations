@@ -646,17 +646,23 @@ function placeMini(){ if(!mini) return; try{ syncMini(); }catch(_){} var compact
  if(v==null) up=!compact; else up=(v*innerHeight-z[0])<(z[1]-z[0])/2;
  var h=mini.offsetHeight||50; mini.style.bottom='auto'; mini.style.top=(up?z[0]+8:z[1]-h-8)+'px'; }
 // grande barre (iPad, Mac) : on l'attrape et on la range sur un des 4 bords, comme dans Notability ; iPhone : glisser vers le haut ou le bas
-function gripify(b,f){ var y0=null, t0=0, dk=null;
- b.addEventListener('pointerdown',function(e){ if(f&&!f(e)) return; e.preventDefault(); e.stopPropagation(); y0=e.clientY; var r=bar.getBoundingClientRect(); t0=r.top; try{ b.setPointerCapture(e.pointerId); }catch(_){}
-  dk=compactMQ.matches?null:{dx:e.clientX-r.left,dy:e.clientY-r.top,w:r.width,h:r.height,moved:false}; });
- b.addEventListener('pointermove',function(e){ if(y0==null) return;
-  if(dk){ if(!dk.moved&&Math.hypot(e.clientY-y0,0)<4&&Math.abs(e.clientX-(dk.dx+bar.getBoundingClientRect().left))<4) return; dk.moved=true; showDocks(true);
-   bar.classList.add('dragging'); bar.style.setProperty('left',(e.clientX-dk.dx)+'px','important'); bar.style.setProperty('right','auto','important'); bar.style.setProperty('width',dk.w+'px','important'); bar.style.top=(e.clientY-dk.dy)+'px'; bar.style.bottom='auto'; dockHL(dockAt(e.clientX,e.clientY)); return; }
-  var y=clampBarY(t0+e.clientY-y0); bar.style.top=y+'px'; bar.style.bottom='auto'; });
- ['pointerup','pointercancel'].forEach(function(t){ b.addEventListener(t,function(e){ if(y0==null) return; y0=null;
-  if(dk){ var d=dk; dk=null; showDocks(false); bar.classList.remove('dragging'); ['left','right','width'].forEach(function(k){ bar.style.removeProperty(k); }); if(d.moved&&e.type==='pointerup'){ st.dock=dockAt(e.clientX,e.clientY); if(st.dock==='free') st.barY=(e.clientY-d.dy)/innerHeight; savePrefs(); } buildBar(); placeMini(); return; }
-  var v=parseFloat(bar.style.top)/innerHeight; if(compactMQ.matches) st.barYc=v; else st.barY=v; savePrefs(); placeMini(); }); }); }
-function curDock(){ if(st.dock) return st.dock; return st.barY!=null?'free':(st.top?'top':'bottom'); }
+function gripify(b,f){ var y0=null, t0=0;
+ b.addEventListener('pointerdown',function(e){ if(f&&!f(e)) return; e.preventDefault(); e.stopPropagation();
+  if(!compactMQ.matches){ dockDrag(e); return; } // grande barre : la barre prend sa forme d'arrivée pendant le glisser
+  y0=e.clientY; t0=bar.getBoundingClientRect().top; try{ b.setPointerCapture(e.pointerId); }catch(_){} });
+ b.addEventListener('pointermove',function(e){ if(y0==null) return; var y=clampBarY(t0+e.clientY-y0); bar.style.top=y+'px'; bar.style.bottom='auto'; });
+ ['pointerup','pointercancel'].forEach(function(t){ b.addEventListener(t,function(){ if(y0==null) return; y0=null; var v=parseFloat(bar.style.top)/innerHeight; if(compactMQ.matches) st.barYc=v; else st.barY=v; savePrefs(); placeMini(); }); }); }
+var dockPreview=null;
+// iPad, Mac : pendant le glisser la barre montre déjà sa forme d'arrivée (verticale près d'un côté, horizontale ailleurs, poignée sous le doigt)
+function dockDrag(e0){ var id=e0.pointerId, x0=e0.clientX, y0=e0.clientY, moved=false, GY=7;
+ function show(x,y){ var k=dockAt(x,y); if(k!==dockPreview){ dockPreview=k; buildBar(); } bar.classList.add('dragging'); showDocks(true); dockHL(k); placeBar(); if(k==='free'){ bar.style.top=clampBarY(y-GY)+'px'; bar.style.bottom='auto'; } }
+ function mv(e){ if(e.pointerId!==id) return; e.preventDefault(); if(!moved&&Math.hypot(e.clientX-x0,e.clientY-y0)<5) return; moved=true; show(e.clientX,e.clientY); }
+ function up(e){ if(e.pointerId!==id) return; window.removeEventListener('pointermove',mv,true); window.removeEventListener('pointerup',up,true); window.removeEventListener('pointercancel',up,true);
+  showDocks(false); var k=dockPreview; dockPreview=null;
+  if(moved&&e.type==='pointerup'){ st.dock=dockAt(e.clientX,e.clientY); if(st.dock==='free') st.barY=clampBarY(e.clientY-GY)/innerHeight; savePrefs(); }
+  buildBar(); placeMini(); }
+ window.addEventListener('pointermove',mv,true); window.addEventListener('pointerup',up,true); window.addEventListener('pointercancel',up,true); }
+function curDock(){ if(dockPreview) return dockPreview; if(st.dock) return st.dock; return st.barY!=null?'free':(st.top?'top':'bottom'); }
 function isVert(){ var d=curDock(); return d==='left'||d==='right'; }
 function dockAt(x,y){ var r=sc.getBoundingClientRect(), t=Math.max(0,r.top), bt=Math.min(innerHeight,r.bottom), l=Math.max(0,r.left), rt=Math.min(innerWidth,r.right), W=rt-l, H=bt-t;
  if(x-l<Math.max(70,W*0.12)) return 'left'; if(rt-x<Math.max(70,W*0.12)) return 'right'; return 'free'; } // ailleurs : la barre reste horizontale là où on la pose, comme dans forScore
