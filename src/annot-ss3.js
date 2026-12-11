@@ -1775,14 +1775,15 @@ var maxIH=innerHeight; window.addEventListener('resize',function(){ if(!txtEd) m
 function placeText(){ var P=pops.text; if(!txtEd||!P.classList.contains('on')) return; var vv=window.visualViewport, bot=vv?vv.offsetTop+vv.height:innerHeight;
  // clavier virtuel ouvert : la palette d'annotation se cache le temps de la saisie (une seule barre visible, celle du texte)
  // clavier ouvert ? on compare à la hauteur d'écran d'avant la saisie (l'iPad rétrécit parfois toute la page quand le clavier sort)
- var kb=!!vv&&document.activeElement===txtEd.inp&&(vv.height<maxIH-120||innerHeight<maxIH-120); document.documentElement.classList.toggle('ssa3typing',kb);
- // barre rangée sur un côté (iPad, Mac) : la barre de texte s'arrête avant elle ; sans clavier, elle reste au-dessus du lecteur Soundslice
- var L=0, Rr=0; if(!kb&&bar.style.display!=='none'&&bar.classList.contains('vert')){ var bv=bar.getBoundingClientRect(); if(bv.left<innerWidth/2) L=bv.right+4; else Rr=innerWidth-bv.left+4; }
+ var kb=!!vv&&document.activeElement===txtEd.inp&&(vv.height<maxIH-120||innerHeight<maxIH-120);
+ // pendant la saisie, la barre d'annotation se cache : la barre de texte prend sa place (iPad, iPhone et Mac)
+ document.documentElement.classList.toggle('ssa3typing',true);
+ var L=0, Rr=0;
  P.style.setProperty('left',L+'px','important'); P.style.setProperty('right',Rr+'px','important');
  // toujours juste au-dessus du lecteur Soundslice quand il est visible (il remonte au-dessus du clavier sur iPad)
  // clavier ouvert : iOS fait glisser la page vers le haut ; la barre, elle, reste collée au clavier
  var sb=sc.getBoundingClientRect().bottom; if(!kb&&sb>0&&sb<bot) bot=sb;
- if(!kb&&bar.style.display!=='none'&&!bar.classList.contains('vert')){ var br=bar.getBoundingClientRect(); if(br.top>innerHeight/2&&br.top<bot) bot=br.top; }
+ 
  P.style.top=Math.max(0,bot-P.offsetHeight)+'px'; P.style.bottom='auto';
  // le point d'écriture caché par le clavier ou la barre : la partition remonte pour le montrer
  var E=txtEd; if(E.q){ var y=zwScr(E.q[0],E.q[1])[1], lim=bot-P.offsetHeight-24, top=Math.max(0,sc.getBoundingClientRect().top)+E.size*E.q[2]*Z.s+8;
