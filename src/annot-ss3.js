@@ -493,7 +493,10 @@ css.textContent='#ssa3{position:fixed;left:50%;transform:translateX(-50%);bottom
 '.ssa3brush .hue{-webkit-appearance:none;appearance:none;height:8px;border-radius:4px;background:linear-gradient(90deg,red,#ff0,lime,cyan,blue,#f0f,red)}'+
 '.ssa3brush .cw{width:30px;height:30px;min-width:30px;min-height:30px;border-radius:50%;border:2px solid #2c2d2a;box-shadow:0 0 0 1px rgba(255,255,255,.5);margin:0}.ssa3brush .bsw{flex-wrap:wrap;gap:5px;padding:8px 14px}'+
 '.ssa3brush .tg{width:52px;height:30px;min-height:30px;border-radius:15px;background:#666;border:0;position:relative;margin:0}.ssa3brush .tg span{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#ddd;transition:left .15s}.ssa3brush .tg.on{background:#34c759}.ssa3brush .tg.on span{left:25px;background:#fff}'+
-'.ssa3brush .bf2{display:flex;justify-content:space-around;padding:8px;background:#3e403b}.ssa3brush .bf2 button{background:transparent;border:0;color:#62b9ec;margin:0}.ssa3brush .bf2 svg.i{width:26px;height:26px}'+
+'.ssa3vtr{position:fixed;z-index:2147483004;width:4px;border-radius:2px;background:rgba(255,255,255,.12);pointer-events:none;display:none}.ssa3vth{width:4px;border-radius:2px;background:rgba(255,255,255,.6)}'+
+'.ssa3vdn{position:fixed;z-index:2147483004;display:none;align-items:center;justify-content:center;width:34px;height:34px;min-width:0;min-height:0;padding:0;margin:0;border:1px solid rgba(255,255,255,.25);border-radius:50%;background:#43444e;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.45);cursor:pointer;animation:ssa3bob 1.6s ease-in-out infinite}.ssa3vdn svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}@keyframes ssa3bob{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}'+
+'.ssa3brush .bf2{display:flex;justify-content:space-between;gap:6px;padding:8px 10px;background:#3e403b}.ssa3brush .bf2 button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border:0;border-radius:8px;background:transparent;margin:0;font:600 11px proxima-nova,helvetica,arial,sans-serif;white-space:nowrap}.ssa3brush .bf2 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}'+
+'html .ssa3pop.ssa3brush .bf2 button,html.ssa3ss .ssa3pop.ssa3brush .bf2 button{color:#fff!important;background:transparent!important}html.ssa3ss .ssa3pop.ssa3brush .bf2 button:active{background:rgba(255,255,255,.12)!important}html.ssa3ss .ssa3pop.ssa3brush .bf2 button:disabled{opacity:.35}'+
 '#ssa3.wide .pre{min-width:40px}#ssa3.wide .pre[aria-pressed=true]{background:transparent;box-shadow:none}#ssa3 .pre[aria-pressed=true] svg circle.bg{stroke:#62b9ec;stroke-width:3}'+
 '#ssa3 .srow{display:flex;align-items:center;gap:3px;margin:0;padding:0;min-height:0;height:auto}'+
 '#ssa3 .grip{cursor:ns-resize;opacity:.55;min-width:30px;touch-action:none}#ssa3 .strip{display:flex;gap:3px;overflow-x:auto;max-width:330px;scrollbar-width:none;flex:1 1 auto;min-width:0}#ssa3 .strip::-webkit-scrollbar{display:none}'+
@@ -760,7 +763,7 @@ function renderPreset(){ var p=curPreset(), P=pops.preset, hsv=p.hsv||hex2hsv(p.
   '<div class="bl">Brillance</div><input type="range" min="0" max="100" data-k="v" value="'+Math.round(hsv[2]*100)+'">'+
   '<div class="bl">Transparence</div><input type="range" min="10" max="100" data-k="op" value="'+Math.round(p.op*100)+'"></div>'+
   '<div class="bs row"><div class="bl" style="flex:1">Superposition (surligneur)</div><button data-a="hl" class="tg'+(p.hl?' on':'')+'" title="Le trait se mélange à la partition comme un surligneur"><span></span></button></div>'+
-  '<div class="bf2"><button data-a="left" title="Déplacer vers la gauche">◀</button><button data-a="del" title="Supprimer" '+(st.presets.length<2?'disabled':'')+'>'+'<svg class="i" viewBox="0 0 24 24">'+I.clear+'</svg></button><button data-a="dup" title="Dupliquer"><svg class="i" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2M14 11v6M11 14h6"/></svg></button><button data-a="right" title="Déplacer vers la droite">▶</button></div>';
+  '<div class="bf2">'+[['left','À gauche','<path d="M15 6l-6 6 6 6"/>'],['del','Supprimer',I.clear],['dup','Dupliquer','<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>'],['right','À droite','<path d="M9 6l6 6-6 6"/>']].map(function(b){ var i0=st.presets.indexOf(p), off=b[0]==='del'?st.presets.length<2:b[0]==='left'?i0<1:b[0]==='right'?i0>=st.presets.length-1:false; return '<button data-a="'+b[0]+'" title="'+b[1]+'"'+(off?' disabled':'')+'><svg class="i" viewBox="0 0 24 24">'+b[2]+'</svg><span>'+b[1]+'</span></button>'; }).join('')+'</div>';
  pv(); }
 function pv(){ var p=curPreset(), e=document.getElementById('ssa3pv'); if(!e) return; e.setAttribute('stroke',p.c); e.setAttribute('stroke-opacity',p.op); e.setAttribute('stroke-width',Math.max(0.8,p.w*7)); e.style.mixBlendMode=p.hl?'multiply':'';
  var v=document.getElementById('ssa3wv'); if(v) v.textContent=Math.round(p.w*20); var cw=pops.preset.querySelector('.cw'); if(cw) cw.style.background=p.c; }
@@ -950,6 +953,19 @@ pops.preset.addEventListener('input',function(e){ var p=curPreset(), t=e.target,
 // petit écran : un panneau (tampons, formes) se place dans l'espace libre au-dessus ou au-dessous de la barre, sans la recouvrir
 // feuille iPhone : se referme en redescendant comme un tiroir
 function closeSheet(P){ if(!P.classList.contains('sheet')||!P.classList.contains('on')){ P.classList.remove('on'); return; } P.classList.add('closing'); setTimeout(function(){ P.classList.remove('on','closing'); },260); }
+// panneaux qui défilent : iOS cache l'ascenseur tant qu'on ne fait pas glisser ; on affiche notre propre ascenseur
+// (fin et toujours visible) et une pastille ⌄ en bas tant qu'il reste du contenu caché (toucher = faire défiler)
+var VH={};
+function vScroller(P){ var L=[P].concat([].slice.call(P.querySelectorAll('*'))); for(var i=0;i<L.length;i++){ var e=L[i]; if(e.scrollHeight>e.clientHeight+4&&e.clientHeight>40){ var o=getComputedStyle(e).overflowY; if(o==='auto'||o==='scroll') return e; } } return null; }
+function vHints(){ Object.keys(pops).forEach(function(k){ var P=pops[k]; if(!P||k==='text') return; var h=VH[k];
+ if(!h){ h=VH[k]={tr:document.createElement('div'),th:document.createElement('div'),dn:document.createElement('button')}; h.tr.className='ssa3vtr'; h.th.className='ssa3vth'; h.tr.appendChild(h.th); h.dn.type='button'; h.dn.className='ssa3vdn'; h.dn.title='Faire défiler'; h.dn.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>'; document.body.appendChild(h.tr); document.body.appendChild(h.dn);
+  h.dn.addEventListener('pointerdown',function(e){ e.stopPropagation(); e.preventDefault(); }); h.dn.addEventListener('click',function(e){ e.stopPropagation(); if(h.el) h.el.scrollBy({top:h.el.clientHeight*0.7,behavior:'smooth'}); }); }
+ var on=P.classList.contains('on')&&getComputedStyle(P).display!=='none', el=on?vScroller(P):null; h.el=el;
+ if(!el){ h.tr.style.display=h.dn.style.display='none'; return; }
+ var r=el.getBoundingClientRect(), pr=P.getBoundingClientRect(), t=Math.max(r.top,pr.top), b=Math.min(r.bottom,pr.bottom,innerHeight), H=b-t-8, m=el.scrollHeight-el.clientHeight, th=Math.max(28,H*el.clientHeight/el.scrollHeight);
+ h.tr.style.display='block'; h.tr.style.top=(t+4)+'px'; h.tr.style.height=H+'px'; h.tr.style.left=(Math.min(r.right,pr.right)-7)+'px'; h.th.style.height=th+'px'; h.th.style.transform='translateY('+((H-th)*(m>0?el.scrollTop/m:0))+'px)';
+ var more=el.scrollTop<m-4; h.dn.style.display=more?'flex':'none'; if(more){ h.dn.style.left=((Math.max(r.left,pr.left)+Math.min(r.right,pr.right))/2-17)+'px'; h.dn.style.top=(b-40)+'px'; } }); }
+document.addEventListener('scroll',function(){ vHints(); },{capture:true,passive:true}); window.addEventListener('resize',function(){ setTimeout(vHints,60); }); setInterval(vHints,350);
 function fitPanel(P){ P.classList.toggle('sheet',compactMQ.matches); if(compactMQ.matches) return true; // iPhone : feuille qui monte du bas, comme forScore
  if(!compactMQ.matches||bar.style.display==='none') return false; var bb=bar.getBoundingClientRect(), up=bb.top-8, dn=innerHeight-bb.bottom-8, below=dn>=up, room=Math.max(120,(below?dn:up)-6);
  P.style.maxHeight=room+'px'; P.style.overflowY='auto'; var h=Math.min(P.offsetHeight,room), w=P.offsetWidth; P.style.transform=''; P.style.left=Math.max(4,(innerWidth-w)/2)+'px'; P.style.top=(below?bb.bottom+6:Math.max(4,bb.top-6-h))+'px'; return true; }
@@ -1723,9 +1739,7 @@ function openText(a,item){ if(txtEd){ if(txtEd.inp.value.trim()||txtEd.edit) com
  P.innerHTML='<input type="text" class="tin" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" aria-label="Texte">'+
   '<div class="tbar"><div class="tfmt"><span class="tprev"></span><span class="tsz"><button data-a="sm" title="Plus petit">−</button><b class="tszv"></b><button data-a="sp" title="Plus grand">+</button></span><span class="tsep"></span><button data-a="b" class="tb" title="Gras"><b>B</b></button><button data-a="i" class="tb" title="Italique"><i>I</i></button><button data-a="u" class="tb" title="Souligné"><u>U</u></button><span class="tsep"></span><span class="tbr"></span>'+'<span class="tcs"></span>'+
   '</div><div class="tact"><span class="tsep2"></span>'+(item?'<button data-a="del" class="tdel" title="Supprimer ce texte"><svg class="i" viewBox="0 0 24 24">'+I.clear+'</svg></button>':'')+'<button data-a="x" class="tko" title="Annuler"><svg class="i" viewBox="0 0 24 24">'+I.close+'</svg></button><button data-a="ok" class="tok" title="Poser le texte"><svg class="i" viewBox="0 0 24 24">'+I.ok+'</svg></button></div></div>';
- var inp=P.querySelector('input');
- // champ caché fixé tout en haut de l'écran : iOS n'a plus à faire glisser la page pour le montrer au-dessus du clavier
- inp.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;border:0;padding:0;margin:0;font-size:16px;pointer-events:none;z-index:-1'; document.body.appendChild(inp); txtEd={a:a,c:c,size:size,mk:mk,inp:inp,q:q,edit:item&&item.id,b:item?item.b!==false:true,i:!!(item&&item.i),u:!!(item&&item.u)}; if(item){ inp.value=item.text; mk.querySelector('text').textContent=item.text; draw(); }
+ var inp=P.querySelector('input'); txtEd={a:a,c:c,size:size,mk:mk,inp:inp,q:q,edit:item&&item.id,b:item?item.b!==false:true,i:!!(item&&item.i),u:!!(item&&item.u)}; if(item){ inp.value=item.text; mk.querySelector('text').textContent=item.text; draw(); }
  var T=mk.querySelector('text'), caret=function(){ var l=mk.querySelector('line'), w=T.getComputedTextLength?T.getComputedTextLength():0; l.setAttribute('x1',(q[0]+w+1).toFixed(1)); l.setAttribute('x2',(q[0]+w+1).toFixed(1)); };
  var fmt=function(){ var E=txtEd; T.setAttribute('font-size',(E.size*sp).toFixed(1)); T.setAttribute('fill',E.c); T.setAttribute('font-weight',E.b?700:400); T.setAttribute('font-style',E.i?'italic':'normal'); T.setAttribute('text-decoration',E.u?'underline':'none');
   P.querySelector('.tszv').textContent=Math.round(E.size*10); [['b','b'],['i','i'],['u','u']].forEach(function(k){ P.querySelector('[data-a="'+k[0]+'"]').classList.toggle('on',!!E[k[1]]); });
@@ -1762,13 +1776,12 @@ function placeText(){ var P=pops.text; if(!txtEd||!P.classList.contains('on')) r
  // clavier virtuel ouvert : la palette d'annotation se cache le temps de la saisie (une seule barre visible, celle du texte)
  // clavier ouvert ? on compare à la hauteur d'écran d'avant la saisie (l'iPad rétrécit parfois toute la page quand le clavier sort)
  var kb=!!vv&&document.activeElement===txtEd.inp&&(vv.height<maxIH-120||innerHeight<maxIH-120); document.documentElement.classList.toggle('ssa3typing',kb);
- // si iOS a quand même fait glisser la page, on la remet en place : la barre reste collée au clavier
- if(kb&&window.scrollY>0){ window.scrollTo(0,0); bot=vv.offsetTop+vv.height; }
  // barre rangée sur un côté (iPad, Mac) : la barre de texte s'arrête avant elle ; sans clavier, elle reste au-dessus du lecteur Soundslice
  var L=0, Rr=0; if(!kb&&bar.style.display!=='none'&&bar.classList.contains('vert')){ var bv=bar.getBoundingClientRect(); if(bv.left<innerWidth/2) L=bv.right+4; else Rr=innerWidth-bv.left+4; }
  P.style.setProperty('left',L+'px','important'); P.style.setProperty('right',Rr+'px','important');
  // toujours juste au-dessus du lecteur Soundslice quand il est visible (il remonte au-dessus du clavier sur iPad)
- var sb=sc.getBoundingClientRect().bottom; if(sb>0&&sb<bot) bot=sb;
+ // clavier ouvert : iOS fait glisser la page vers le haut ; la barre, elle, reste collée au clavier
+ var sb=sc.getBoundingClientRect().bottom; if(!kb&&sb>0&&sb<bot) bot=sb;
  if(!kb&&bar.style.display!=='none'&&!bar.classList.contains('vert')){ var br=bar.getBoundingClientRect(); if(br.top>innerHeight/2&&br.top<bot) bot=br.top; }
  P.style.top=Math.max(0,bot-P.offsetHeight)+'px'; P.style.bottom='auto';
  // le point d'écriture caché par le clavier ou la barre : la partition remonte pour le montrer
@@ -1787,7 +1800,7 @@ function commitText(){ if(!txtEd) return; var t=txtEd.inp.value.trim(), ed=txtEd
   else store.items.push(sty(Object.assign({id:uid(),t:Date.now(),layer:store.active,type:'text',text:t},txtEd.a))); save(); } closeText(); draw(); }
 // une nuance tapée ou écrite avec Scribble dans l'outil Texte devient le vrai signe
 var TXTDYN={ppp:0xE52A,pp:0xE52B,p:0xE520,mp:0xE52C,mf:0xE52D,f:0xE522,ff:0xE52F,fff:0xE530,fp:0xE534,sf:0xE536,sfz:0xE539,sfp:0xE537,fz:0xE535,rfz:0xE53C};
-function closeText(){ document.documentElement.classList.remove('ssa3typing'); if(txtEd&&txtEd.pan&&window.scrollY) setTimeout(function(){ window.scrollTo(0,0); },250); if(!txtEd) return; var ed=txtEd.edit; if(txtEd.inp.parentNode) txtEd.inp.parentNode.removeChild(txtEd.inp); if(txtEd.pad&&txtEd.pad.parentNode) txtEd.pad.parentNode.removeChild(txtEd.pad); if(txtEd.mk.parentNode) txtEd.mk.parentNode.removeChild(txtEd.mk); pops.text.classList.remove('on'); try{ txtEd.inp.blur(); }catch(e){} txtEd=null; if(ed) draw(); }
+function closeText(){ document.documentElement.classList.remove('ssa3typing'); if(txtEd&&txtEd.pan&&window.scrollY) setTimeout(function(){ window.scrollTo(0,0); },250); if(!txtEd) return; var ed=txtEd.edit; if(txtEd.pad&&txtEd.pad.parentNode) txtEd.pad.parentNode.removeChild(txtEd.pad); if(txtEd.mk.parentNode) txtEd.mk.parentNode.removeChild(txtEd.mk); pops.text.classList.remove('on'); try{ txtEd.inp.blur(); }catch(e){} txtEd=null; if(ed) draw(); }
 function placeAt(x,y){ var F=firstSys(); if(F&&y<F.top-2.5*F.sp&&!zwSys(y)) return {pg:[r3((x-centerX())/F.sp), r3((y-F.top)/F.sp)]}; var Y=sysAt(y); return Y?{at:anchor(x,y,Y)}:null; }
 function cancelCur(){ if(cur&&cur.ht) clearTimeout(cur.ht); if(cur&&cur.lp) clearTimeout(cur.lp); var gm=cur&&cur.gm; if(cur&&cur.el&&cur.el.parentNode) cur.el.parentNode.removeChild(cur.el); cur=null; if(gm) draw(); }
 
