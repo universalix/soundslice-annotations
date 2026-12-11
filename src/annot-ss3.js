@@ -657,7 +657,8 @@ try{ new ResizeObserver(function(){ if(bar.style.display!=='none'&&!bar.classLis
 // le bouton Annoter suit la palette : en haut si la palette est dans la moitié haute, sinon en bas ; toujours dans la zone blanche
 function placeMini(){ if(!mini) return; try{ syncMini(); }catch(_){} var compact=compactMQ.matches, v=compact?st.barYc:st.barY, z=barZone(), up;
  // petit écran : le bouton « Annoter » se met du même côté que la barre (en haut ou en bas)
- if(compact) up=!!st.top; else if(st.miniTop!=null) up=!!st.miniTop; else if(v==null) up=true; else up=(v*innerHeight-z[0])<(z[1]-z[0])/2;
+ // le bouton suit la barre : iPhone = côté haut/bas de la barre ; iPad, Mac = côté de la barre libre (la barre rangée sur un côté garde le choix fait en glissant le bouton)
+ var dd=compact?'':curDock(); if(compact) up=!!st.top; else if(dd==='left'||dd==='right') up=!!st.miniTop; else if(dd==='top') up=true; else if(dd==='bottom') up=false; else if(v==null) up=true; else up=(v*innerHeight-z[0])<(z[1]-z[0])/2;
  var h=mini.offsetHeight||50; mini.style.bottom='auto'; mini.style.top=(up?z[0]+8:z[1]-h-8)+'px'; }
 // grande barre (iPad, Mac) : on l'attrape et on la range sur un des 4 bords, comme dans Notability ; iPhone : glisser vers le haut ou le bas
 function gripify(b,f){ var y0=null, t0=0;
@@ -775,7 +776,9 @@ mini.addEventListener('pointermove',function(e){ var d=mDrag; if(!d||d.id!==e.po
  if(!d.on){ if(Math.abs(dy)<10) return; d.on=true; clearTimeout(miniLP); mini.style.transition='none'; try{ mini.setPointerCapture(e.pointerId); }catch(_){} }
  e.preventDefault(); mini.style.bottom='auto'; mini.style.top=Math.max(4,Math.min(innerHeight-mini.offsetHeight-4,d.t0+dy))+'px'; });
 ['pointerup','pointercancel'].forEach(function(t){ mini.addEventListener(t,function(e){ var d=mDrag; mDrag=null; if(!d||!d.on) return; miniLong=true;
- var r=mini.getBoundingClientRect(), up=(r.top+r.height/2)<innerHeight/2; st.miniTop=up; if(compactMQ.matches){ st.top=up; st.barYc=null; } savePrefs();
+ var r=mini.getBoundingClientRect(), up=(r.top+r.height/2)<innerHeight/2; st.miniTop=up;
+ // la barre s'ouvrira du même côté que le bouton (iPhone : en haut/en bas ; iPad, Mac : barre libre posée en haut ou en bas de la partition)
+ if(compactMQ.matches){ st.top=up; st.barYc=null; } else { var d0=curDock(); if(d0!=='left'&&d0!=='right'){ st.dock='free'; st.barY=up?0:1; } } savePrefs();
  mini.style.transition='top .2s ease'; placeMini(); setTimeout(function(){ mini.style.transition=''; },250); }); });
 mini.addEventListener('pointerdown',function(e){ miniLong=false; clearTimeout(miniLP); miniLP=setTimeout(function(){ miniLong=true; renderLayers(); openPop(pops.layers,mini.querySelector('button')); },500); });
 ['pointerup','pointercancel','pointerleave'].forEach(function(t){ mini.addEventListener(t,function(){ clearTimeout(miniLP); }); });
