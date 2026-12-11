@@ -844,7 +844,8 @@ function importData(d){ if(!d||!d.items){ toast('Ce fichier ne contient pas d\'a
  d.items.forEach(function(it){ if(ids[it.id]) return; if(!have[it.layer]) it.layer=store.active; store.items.push(it); n++; });
  save(); draw(); closePops(); toast(n+' annotation'+(n>1?'s':'')+' importée'+(n>1?'s':'')+'.'); }
 // une fenêtre d'options ne déborde jamais de l'écran : recalée dès qu'elle a sa taille définitive
-function openPop(p,anchorEl){ openPop0(p,anchorEl); var fit=function(){ var q=p.getBoundingClientRect(); if(q.right>innerWidth-8) p.style.left=Math.max(8,innerWidth-q.width-8)+'px'; else if(q.left<8) p.style.left='8px'; }; fit(); requestAnimationFrame(fit); setTimeout(fit,250); }
+// toujours rouverte en haut (même si on l'avait fait défiler)
+function openPop(p,anchorEl){ openPop0(p,anchorEl); p.scrollTop=0; [].forEach.call(p.querySelectorAll('*'),function(x){ if(x.scrollTop) x.scrollTop=0; }); var fit=function(){ var q=p.getBoundingClientRect(); if(q.right>innerWidth-8) p.style.left=Math.max(8,innerWidth-q.width-8)+'px'; else if(q.left<8) p.style.left='8px'; }; fit(); requestAnimationFrame(fit); setTimeout(fit,250); }
 function openPop0(p,anchorEl){ closePops(); p.classList.add('on'); var r=anchorEl.getBoundingClientRect(), w=p.offsetWidth, h=p.offsetHeight; var bb=anchorEl.closest&&anchorEl.closest('#ssa3'); if(bb){ var q=bb.getBoundingClientRect(); r={left:r.left,width:r.width,top:q.top,bottom:q.bottom}; }
  if(bb&&bar.classList.contains('vert')){ var ar=anchorEl.getBoundingClientRect(), q2=bb.getBoundingClientRect(), lft=curDock()==='left'; p.style.left=(lft?Math.min(innerWidth-w-8,q2.right+8):Math.max(8,q2.left-w-8))+'px'; p.style.maxHeight=(innerHeight-16)+'px'; p.style.overflowY='auto'; h=Math.min(h,innerHeight-16); p.style.top=Math.max(8,Math.min(innerHeight-h-8,ar.top+ar.height/2-h/2))+'px'; return; }
  p.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';
