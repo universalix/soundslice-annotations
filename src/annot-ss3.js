@@ -1723,7 +1723,9 @@ function openText(a,item){ if(txtEd){ if(txtEd.inp.value.trim()||txtEd.edit) com
  P.innerHTML='<input type="text" class="tin" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" aria-label="Texte">'+
   '<div class="tbar"><div class="tfmt"><span class="tprev"></span><span class="tsz"><button data-a="sm" title="Plus petit">−</button><b class="tszv"></b><button data-a="sp" title="Plus grand">+</button></span><span class="tsep"></span><button data-a="b" class="tb" title="Gras"><b>B</b></button><button data-a="i" class="tb" title="Italique"><i>I</i></button><button data-a="u" class="tb" title="Souligné"><u>U</u></button><span class="tsep"></span><span class="tbr"></span>'+'<span class="tcs"></span>'+
   '</div><div class="tact"><span class="tsep2"></span>'+(item?'<button data-a="del" class="tdel" title="Supprimer ce texte"><svg class="i" viewBox="0 0 24 24">'+I.clear+'</svg></button>':'')+'<button data-a="x" class="tko" title="Annuler"><svg class="i" viewBox="0 0 24 24">'+I.close+'</svg></button><button data-a="ok" class="tok" title="Poser le texte"><svg class="i" viewBox="0 0 24 24">'+I.ok+'</svg></button></div></div>';
- var inp=P.querySelector('input'); txtEd={a:a,c:c,size:size,mk:mk,inp:inp,q:q,edit:item&&item.id,b:item?item.b!==false:true,i:!!(item&&item.i),u:!!(item&&item.u)}; if(item){ inp.value=item.text; mk.querySelector('text').textContent=item.text; draw(); }
+ var inp=P.querySelector('input');
+ // champ caché fixé tout en haut de l'écran : iOS n'a plus à faire glisser la page pour le montrer au-dessus du clavier
+ inp.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;border:0;padding:0;margin:0;font-size:16px;pointer-events:none;z-index:-1'; document.body.appendChild(inp); txtEd={a:a,c:c,size:size,mk:mk,inp:inp,q:q,edit:item&&item.id,b:item?item.b!==false:true,i:!!(item&&item.i),u:!!(item&&item.u)}; if(item){ inp.value=item.text; mk.querySelector('text').textContent=item.text; draw(); }
  var T=mk.querySelector('text'), caret=function(){ var l=mk.querySelector('line'), w=T.getComputedTextLength?T.getComputedTextLength():0; l.setAttribute('x1',(q[0]+w+1).toFixed(1)); l.setAttribute('x2',(q[0]+w+1).toFixed(1)); };
  var fmt=function(){ var E=txtEd; T.setAttribute('font-size',(E.size*sp).toFixed(1)); T.setAttribute('fill',E.c); T.setAttribute('font-weight',E.b?700:400); T.setAttribute('font-style',E.i?'italic':'normal'); T.setAttribute('text-decoration',E.u?'underline':'none');
   P.querySelector('.tszv').textContent=Math.round(E.size*10); [['b','b'],['i','i'],['u','u']].forEach(function(k){ P.querySelector('[data-a="'+k[0]+'"]').classList.toggle('on',!!E[k[1]]); });
@@ -1760,6 +1762,8 @@ function placeText(){ var P=pops.text; if(!txtEd||!P.classList.contains('on')) r
  // clavier virtuel ouvert : la palette d'annotation se cache le temps de la saisie (une seule barre visible, celle du texte)
  // clavier ouvert ? on compare à la hauteur d'écran d'avant la saisie (l'iPad rétrécit parfois toute la page quand le clavier sort)
  var kb=!!vv&&document.activeElement===txtEd.inp&&(vv.height<maxIH-120||innerHeight<maxIH-120); document.documentElement.classList.toggle('ssa3typing',kb);
+ // si iOS a quand même fait glisser la page, on la remet en place : la barre reste collée au clavier
+ if(kb&&window.scrollY>0){ window.scrollTo(0,0); bot=vv.offsetTop+vv.height; }
  // barre rangée sur un côté (iPad, Mac) : la barre de texte s'arrête avant elle ; sans clavier, elle reste au-dessus du lecteur Soundslice
  var L=0, Rr=0; if(!kb&&bar.style.display!=='none'&&bar.classList.contains('vert')){ var bv=bar.getBoundingClientRect(); if(bv.left<innerWidth/2) L=bv.right+4; else Rr=innerWidth-bv.left+4; }
  P.style.setProperty('left',L+'px','important'); P.style.setProperty('right',Rr+'px','important');
@@ -1768,10 +1772,11 @@ function placeText(){ var P=pops.text; if(!txtEd||!P.classList.contains('on')) r
  if(!kb&&bar.style.display!=='none'&&!bar.classList.contains('vert')){ var br=bar.getBoundingClientRect(); if(br.top>innerHeight/2&&br.top<bot) bot=br.top; }
  P.style.top=Math.max(0,bot-P.offsetHeight)+'px'; P.style.bottom='auto';
  // le point d'écriture caché par le clavier ou la barre : la partition remonte pour le montrer
- var E=txtEd; if(E.q){ var y=zwScr(E.q[0],E.q[1])[1], lim=bot-P.offsetHeight-24, top=Math.max(0,sc.getBoundingClientRect().top)+E.size*E.q[2]*Z.s+8; if(y>lim){ scrollScore((y-Math.max(top,lim-40))/(KV*Z.s||1)); y=zwScr(E.q[0],E.q[1])[1]; }
-  // clavier ouvert : iOS laisse glisser toute la page vers le haut ; on le fait nous-mêmes, juste assez pour voir le point d'écriture
-  if(y>lim&&kb&&(E.pan||0)<4){ E.pan=(E.pan||0)+1; var y0=window.scrollY, o0=vv.offsetTop; window.scrollTo(0,y0+(y-lim)+16); setTimeout(placeText,120); return; }
-  // sinon (bout du morceau, pas de clavier) : on montre le texte tapé dans la barre
+ var E=txtEd; if(E.q){ var y=zwScr(E.q[0],E.q[1])[1], lim=bot-P.offsetHeight-24, top=Math.max(0,sc.getBoundingClientRect().top)+E.size*E.q[2]*Z.s+8;
+  // bas du morceau : un espace vide est ajouté sous la partition le temps de la saisie ; seule la partition remonte, la page et les barres ne bougent pas
+  if(y>lim&&!E.pad){ var pd=document.createElement('div'), pos=getComputedStyle(sc).position!=='static'; pd.className='ssa3pad'; pd.style.cssText=(pos?'position:absolute;left:0;top:'+sc.scrollHeight+'px;':'')+'width:1px;height:'+innerHeight+'px;pointer-events:none;visibility:hidden'; sc.appendChild(pd); E.pad=pd; }
+  if(y>lim){ sc.scrollTop+=(y-Math.max(top,lim-40))/(KV*Z.s||1); y=zwScr(E.q[0],E.q[1])[1]; }
+  // si la partition ne peut vraiment pas remonter : on montre le texte tapé dans la barre
   P.classList.toggle('hid',y>lim+4); } }
 if(window.visualViewport){ visualViewport.addEventListener('resize',placeText); visualViewport.addEventListener('scroll',placeText); }
 function commitText(){ if(!txtEd) return; var t=txtEd.inp.value.trim(), ed=txtEd.edit;
@@ -1782,7 +1787,7 @@ function commitText(){ if(!txtEd) return; var t=txtEd.inp.value.trim(), ed=txtEd
   else store.items.push(sty(Object.assign({id:uid(),t:Date.now(),layer:store.active,type:'text',text:t},txtEd.a))); save(); } closeText(); draw(); }
 // une nuance tapée ou écrite avec Scribble dans l'outil Texte devient le vrai signe
 var TXTDYN={ppp:0xE52A,pp:0xE52B,p:0xE520,mp:0xE52C,mf:0xE52D,f:0xE522,ff:0xE52F,fff:0xE530,fp:0xE534,sf:0xE536,sfz:0xE539,sfp:0xE537,fz:0xE535,rfz:0xE53C};
-function closeText(){ document.documentElement.classList.remove('ssa3typing'); if(txtEd&&txtEd.pan&&window.scrollY) setTimeout(function(){ window.scrollTo(0,0); },250); if(!txtEd) return; var ed=txtEd.edit; if(txtEd.mk.parentNode) txtEd.mk.parentNode.removeChild(txtEd.mk); pops.text.classList.remove('on'); try{ txtEd.inp.blur(); }catch(e){} txtEd=null; if(ed) draw(); }
+function closeText(){ document.documentElement.classList.remove('ssa3typing'); if(txtEd&&txtEd.pan&&window.scrollY) setTimeout(function(){ window.scrollTo(0,0); },250); if(!txtEd) return; var ed=txtEd.edit; if(txtEd.inp.parentNode) txtEd.inp.parentNode.removeChild(txtEd.inp); if(txtEd.pad&&txtEd.pad.parentNode) txtEd.pad.parentNode.removeChild(txtEd.pad); if(txtEd.mk.parentNode) txtEd.mk.parentNode.removeChild(txtEd.mk); pops.text.classList.remove('on'); try{ txtEd.inp.blur(); }catch(e){} txtEd=null; if(ed) draw(); }
 function placeAt(x,y){ var F=firstSys(); if(F&&y<F.top-2.5*F.sp&&!zwSys(y)) return {pg:[r3((x-centerX())/F.sp), r3((y-F.top)/F.sp)]}; var Y=sysAt(y); return Y?{at:anchor(x,y,Y)}:null; }
 function cancelCur(){ if(cur&&cur.ht) clearTimeout(cur.ht); if(cur&&cur.lp) clearTimeout(cur.lp); var gm=cur&&cur.gm; if(cur&&cur.el&&cur.el.parentNode) cur.el.parentNode.removeChild(cur.el); cur=null; if(gm) draw(); }
 
