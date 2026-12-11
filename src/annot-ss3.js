@@ -493,8 +493,15 @@ css.textContent='#ssa3{position:fixed;left:50%;transform:translateX(-50%);bottom
 '.ssa3brush .hue{-webkit-appearance:none;appearance:none;height:8px;border-radius:4px;background:linear-gradient(90deg,red,#ff0,lime,cyan,blue,#f0f,red)}'+
 '.ssa3brush .cw{width:30px;height:30px;min-width:30px;min-height:30px;border-radius:50%;border:2px solid #2c2d2a;box-shadow:0 0 0 1px rgba(255,255,255,.5);margin:0}.ssa3brush .bsw{flex-wrap:wrap;gap:5px;padding:8px 14px}'+
 '.ssa3brush .tg{width:52px;height:30px;min-height:30px;border-radius:15px;background:#666;border:0;position:relative;margin:0}.ssa3brush .tg span{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#ddd;transition:left .15s}.ssa3brush .tg.on{background:#34c759}.ssa3brush .tg.on span{left:25px;background:#fff}'+
+'.ssa3pop,.ssa3pop *{scrollbar-width:none}.ssa3pop::-webkit-scrollbar,.ssa3pop *::-webkit-scrollbar{display:none;width:0;height:0}'+
 '.ssa3vtr{position:fixed;z-index:2147483004;width:4px;border-radius:2px;background:rgba(255,255,255,.12);pointer-events:none;display:none}.ssa3vth{width:4px;border-radius:2px;background:rgba(255,255,255,.6)}'+
 '.ssa3vdn{position:fixed;z-index:2147483004;display:none;align-items:center;justify-content:center;width:34px;height:34px;min-width:0;min-height:0;padding:0;margin:0;border:1px solid rgba(255,255,255,.25);border-radius:50%;background:#43444e;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.45);cursor:pointer;animation:ssa3bob 1.6s ease-in-out infinite}.ssa3vdn svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}@keyframes ssa3bob{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}'+
+'html.ssa3ss .ssa3pop input[type=range],html .ssa3pop input[type=range]{-webkit-appearance:none!important;appearance:none!important;height:28px;background:transparent!important;margin:0;padding:0;border:0}'+
+'html.ssa3ss .ssa3pop input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;border:0;background:linear-gradient(90deg,#ea6b24 var(--p,50%),rgba(255,255,255,.22) var(--p,50%))}'+
+'html.ssa3ss .ssa3pop input[type=range]::-moz-range-track{height:4px;border-radius:2px;border:0;background:linear-gradient(90deg,#ea6b24 var(--p,50%),rgba(255,255,255,.22) var(--p,50%))}'+
+'html.ssa3ss .ssa3pop input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-10px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.45)}'+
+'html.ssa3ss .ssa3pop input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.45)}'+
+'html.ssa3ss .ssa3pop input[type=range].hue::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,red,#ff0,lime,cyan,blue,#f0f,red)}html.ssa3ss .ssa3pop input[type=range].hue::-webkit-slider-thumb{margin-top:-8px}html.ssa3ss .ssa3pop input[type=range].hue::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,red,#ff0,lime,cyan,blue,#f0f,red)}'+
 '.ssa3brush .bf2{display:flex;justify-content:space-between;gap:6px;padding:8px 10px;background:#3e403b}.ssa3brush .bf2 button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border:0;border-radius:8px;background:transparent;margin:0;font:600 11px proxima-nova,helvetica,arial,sans-serif;white-space:nowrap}.ssa3brush .bf2 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}'+
 'html .ssa3pop.ssa3brush .bf2 button,html.ssa3ss .ssa3pop.ssa3brush .bf2 button{color:#fff!important;background:transparent!important}html.ssa3ss .ssa3pop.ssa3brush .bf2 button:active{background:rgba(255,255,255,.12)!important}html.ssa3ss .ssa3pop.ssa3brush .bf2 button:disabled{opacity:.35}'+
 '#ssa3.wide .pre{min-width:40px}#ssa3.wide .pre[aria-pressed=true]{background:transparent;box-shadow:none}#ssa3 .pre[aria-pressed=true] svg circle.bg{stroke:#62b9ec;stroke-width:3}'+
@@ -957,7 +964,10 @@ function closeSheet(P){ if(!P.classList.contains('sheet')||!P.classList.contains
 // (fin et toujours visible) ; la pastille ⌄ n'est plus affichée
 var VH={};
 function vScroller(P){ var L=[P].concat([].slice.call(P.querySelectorAll('*'))); for(var i=0;i<L.length;i++){ var e=L[i]; if(e.scrollHeight>e.clientHeight+4&&e.clientHeight>40){ var o=getComputedStyle(e).overflowY; if(o==='auto'||o==='scroll') return e; } } return null; }
+function rFill(t){ var a=+t.min||0, b=t.max===''?100:+t.max, v=+t.value; t.style.setProperty('--p',(b>a?(v-a)/(b-a)*100:0)+'%'); }
+document.addEventListener('input',function(e){ var t=e.target; if(t&&t.type==='range'&&t.closest&&t.closest('.ssa3pop')) rFill(t); },true);
 function vHints(){ Object.keys(pops).forEach(function(k){ var P=pops[k]; if(!P||k==='text') return; var h=VH[k];
+ if(P.classList.contains('on')) [].forEach.call(P.querySelectorAll('input[type=range]'),rFill);
  if(!h){ h=VH[k]={tr:document.createElement('div'),th:document.createElement('div'),dn:document.createElement('button')}; h.tr.className='ssa3vtr'; h.th.className='ssa3vth'; h.tr.appendChild(h.th); h.dn.type='button'; h.dn.className='ssa3vdn'; h.dn.title='Faire défiler'; h.dn.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>'; document.body.appendChild(h.tr); document.body.appendChild(h.dn);
   h.dn.addEventListener('pointerdown',function(e){ e.stopPropagation(); e.preventDefault(); }); h.dn.addEventListener('click',function(e){ e.stopPropagation(); if(h.el) h.el.scrollBy({top:h.el.clientHeight*0.7,behavior:'smooth'}); }); }
  var on=P.classList.contains('on')&&getComputedStyle(P).display!=='none', el=on?vScroller(P):null; h.el=el;
@@ -1775,14 +1785,15 @@ var maxIH=innerHeight; window.addEventListener('resize',function(){ if(!txtEd) m
 function placeText(){ var P=pops.text; if(!txtEd||!P.classList.contains('on')) return; var vv=window.visualViewport, bot=vv?vv.offsetTop+vv.height:innerHeight;
  // clavier virtuel ouvert : la palette d'annotation se cache le temps de la saisie (une seule barre visible, celle du texte)
  // clavier ouvert ? on compare à la hauteur d'écran d'avant la saisie (l'iPad rétrécit parfois toute la page quand le clavier sort)
- var kb=!!vv&&document.activeElement===txtEd.inp&&(vv.height<maxIH-120||innerHeight<maxIH-120); document.documentElement.classList.toggle('ssa3typing',kb);
- // barre rangée sur un côté (iPad, Mac) : la barre de texte s'arrête avant elle ; sans clavier, elle reste au-dessus du lecteur Soundslice
- var L=0, Rr=0; if(!kb&&bar.style.display!=='none'&&bar.classList.contains('vert')){ var bv=bar.getBoundingClientRect(); if(bv.left<innerWidth/2) L=bv.right+4; else Rr=innerWidth-bv.left+4; }
+ var kb=!!vv&&document.activeElement===txtEd.inp&&(vv.height<maxIH-120||innerHeight<maxIH-120);
+ // pendant la saisie, la barre d'annotation se cache : la barre de texte prend sa place (iPad, iPhone et Mac)
+ document.documentElement.classList.toggle('ssa3typing',true);
+ var L=0, Rr=0;
  P.style.setProperty('left',L+'px','important'); P.style.setProperty('right',Rr+'px','important');
  // toujours juste au-dessus du lecteur Soundslice quand il est visible (il remonte au-dessus du clavier sur iPad)
  // clavier ouvert : iOS fait glisser la page vers le haut ; la barre, elle, reste collée au clavier
  var sb=sc.getBoundingClientRect().bottom; if(!kb&&sb>0&&sb<bot) bot=sb;
- if(!kb&&bar.style.display!=='none'&&!bar.classList.contains('vert')){ var br=bar.getBoundingClientRect(); if(br.top>innerHeight/2&&br.top<bot) bot=br.top; }
+ 
  P.style.top=Math.max(0,bot-P.offsetHeight)+'px'; P.style.bottom='auto';
  // le point d'écriture caché par le clavier ou la barre : la partition remonte pour le montrer
  var E=txtEd; if(E.q){ var y=zwScr(E.q[0],E.q[1])[1], lim=bot-P.offsetHeight-24, top=Math.max(0,sc.getBoundingClientRect().top)+E.size*E.q[2]*Z.s+8;
