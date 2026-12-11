@@ -656,7 +656,8 @@ if(window.visualViewport) visualViewport.addEventListener('resize',function(){ i
 try{ new ResizeObserver(function(){ if(bar.style.display!=='none'&&!bar.classList.contains('dragging')) placeBar(); placeMini(); }).observe(sc); }catch(_){}
 // le bouton Annoter suit la palette : en haut si la palette est dans la moitié haute, sinon en bas ; toujours dans la zone blanche
 function placeMini(){ if(!mini) return; try{ syncMini(); }catch(_){} var compact=compactMQ.matches, v=compact?st.barYc:st.barY, z=barZone(), up;
- if(v==null) up=!compact; else up=(v*innerHeight-z[0])<(z[1]-z[0])/2;
+ // petit écran : le bouton « Annoter » se met du même côté que la barre (en haut ou en bas)
+ if(compact) up=!!st.top; else if(v==null) up=true; else up=(v*innerHeight-z[0])<(z[1]-z[0])/2;
  var h=mini.offsetHeight||50; mini.style.bottom='auto'; mini.style.top=(up?z[0]+8:z[1]-h-8)+'px'; }
 // grande barre (iPad, Mac) : on l'attrape et on la range sur un des 4 bords, comme dans Notability ; iPhone : glisser vers le haut ou le bas
 function gripify(b,f){ var y0=null, t0=0;
