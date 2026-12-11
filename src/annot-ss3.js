@@ -954,7 +954,7 @@ pops.preset.addEventListener('input',function(e){ var p=curPreset(), t=e.target,
 // feuille iPhone : se referme en redescendant comme un tiroir
 function closeSheet(P){ if(!P.classList.contains('sheet')||!P.classList.contains('on')){ P.classList.remove('on'); return; } P.classList.add('closing'); setTimeout(function(){ P.classList.remove('on','closing'); },260); }
 // panneaux qui défilent : iOS cache l'ascenseur tant qu'on ne fait pas glisser ; on affiche notre propre ascenseur
-// (fin et toujours visible) et une pastille ⌄ en bas tant qu'il reste du contenu caché (toucher = faire défiler)
+// (fin et toujours visible) ; la pastille ⌄ n'est plus affichée
 var VH={};
 function vScroller(P){ var L=[P].concat([].slice.call(P.querySelectorAll('*'))); for(var i=0;i<L.length;i++){ var e=L[i]; if(e.scrollHeight>e.clientHeight+4&&e.clientHeight>40){ var o=getComputedStyle(e).overflowY; if(o==='auto'||o==='scroll') return e; } } return null; }
 function vHints(){ Object.keys(pops).forEach(function(k){ var P=pops[k]; if(!P||k==='text') return; var h=VH[k];
@@ -964,7 +964,7 @@ function vHints(){ Object.keys(pops).forEach(function(k){ var P=pops[k]; if(!P||
  if(!el){ h.tr.style.display=h.dn.style.display='none'; return; }
  var r=el.getBoundingClientRect(), pr=P.getBoundingClientRect(), t=Math.max(r.top,pr.top), b=Math.min(r.bottom,pr.bottom,innerHeight), H=b-t-8, m=el.scrollHeight-el.clientHeight, th=Math.max(28,H*el.clientHeight/el.scrollHeight);
  h.tr.style.display='block'; h.tr.style.top=(t+4)+'px'; h.tr.style.height=H+'px'; h.tr.style.left=(Math.min(r.right,pr.right)-7)+'px'; h.th.style.height=th+'px'; h.th.style.transform='translateY('+((H-th)*(m>0?el.scrollTop/m:0))+'px)';
- var more=el.scrollTop<m-4; h.dn.style.display=more?'flex':'none'; if(more){ h.dn.style.left=((Math.max(r.left,pr.left)+Math.min(r.right,pr.right))/2-17)+'px'; h.dn.style.top=(b-40)+'px'; } }); }
+ h.dn.style.display='none'; }); }
 document.addEventListener('scroll',function(){ vHints(); },{capture:true,passive:true}); window.addEventListener('resize',function(){ setTimeout(vHints,60); }); setInterval(vHints,350);
 function fitPanel(P){ P.classList.toggle('sheet',compactMQ.matches); if(compactMQ.matches) return true; // iPhone : feuille qui monte du bas, comme forScore
  if(!compactMQ.matches||bar.style.display==='none') return false; var bb=bar.getBoundingClientRect(), up=bb.top-8, dn=innerHeight-bb.bottom-8, below=dn>=up, room=Math.max(120,(below?dn:up)-6);
