@@ -1754,12 +1754,17 @@ function openText(a,item){ if(txtEd){ if(txtEd.inp.value.trim()||txtEd.edit) com
  var pm=st.presets.filter(function(q){ return q.c===c; })[0]; if(pm) txtEd.pid=pm.id; renderTC(); P.style.left='0'; P.style.transform='none'; P.classList.add('on'); placeText();
  try{ inp.focus(); }catch(e){} setTimeout(function(){ if(txtEd&&txtEd.inp===inp){ inp.focus(); placeText(); } },80); setTimeout(placeText,450); } // focus immédiat : iOS n'ouvre le clavier que pendant le geste
 // la barre de saisie se pose juste au-dessus du clavier virtuel (ou au-dessus de la palette s'il n'y a pas de clavier)
+// hauteur d'écran hors saisie, pour reconnaître le clavier virtuel
+var maxIH=innerHeight; window.addEventListener('resize',function(){ if(!txtEd) maxIH=innerHeight; });
 function placeText(){ var P=pops.text; if(!txtEd||!P.classList.contains('on')) return; var vv=window.visualViewport, bot=vv?vv.offsetTop+vv.height:innerHeight;
  // clavier virtuel ouvert : la palette d'annotation se cache le temps de la saisie (une seule barre visible, celle du texte)
- var kb=!!vv&&vv.height<innerHeight-120; document.documentElement.classList.toggle('ssa3typing',kb);
+ // clavier ouvert ? on compare à la hauteur d'écran d'avant la saisie (l'iPad rétrécit parfois toute la page quand le clavier sort)
+ var kb=!!vv&&document.activeElement===txtEd.inp&&(vv.height<maxIH-120||innerHeight<maxIH-120); document.documentElement.classList.toggle('ssa3typing',kb);
  // barre rangée sur un côté (iPad, Mac) : la barre de texte s'arrête avant elle ; sans clavier, elle reste au-dessus du lecteur Soundslice
  var L=0, Rr=0; if(!kb&&bar.style.display!=='none'&&bar.classList.contains('vert')){ var bv=bar.getBoundingClientRect(); if(bv.left<innerWidth/2) L=bv.right+4; else Rr=innerWidth-bv.left+4; }
- P.style.setProperty('left',L+'px','important'); P.style.setProperty('right',Rr+'px','important'); if(!kb){ var sb=sc.getBoundingClientRect().bottom; if(sb>0&&sb<bot) bot=sb; }
+ P.style.setProperty('left',L+'px','important'); P.style.setProperty('right',Rr+'px','important');
+ // toujours juste au-dessus du lecteur Soundslice quand il est visible (il remonte au-dessus du clavier sur iPad)
+ var sb=sc.getBoundingClientRect().bottom; if(sb>0&&sb<bot) bot=sb;
  if(!kb&&bar.style.display!=='none'&&!bar.classList.contains('vert')){ var br=bar.getBoundingClientRect(); if(br.top>innerHeight/2&&br.top<bot) bot=br.top; }
  P.style.top=Math.max(0,bot-P.offsetHeight)+'px'; P.style.bottom='auto';
  // le point d'écriture caché par le clavier ou la barre : la partition remonte pour le montrer
