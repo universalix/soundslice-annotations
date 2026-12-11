@@ -645,7 +645,7 @@ function placeBar(){ var compact=compactMQ.matches, v=compact?st.barYc:st.barY, 
    // pas assez de hauteur (fenêtre basse) : on resserre les outils pour que Calques et … restent visibles
    bar.classList.remove('tight'); if([].some.call(bar.querySelectorAll('.srow'),function(r){ return r.scrollHeight>r.clientHeight+1; })) bar.classList.add('tight'); bar.style.setProperty('right','auto','important'); bar.style.setProperty('left','0px','important'); var h2=bar.offsetHeight, w2=bar.offsetWidth; dockW=w2; bar.style.top=(z[0]+Math.max(0,(z[1]-z[0]-h2)/2))+'px'; bar.style.setProperty('left',(dd==='left'?Math.max(0,sr2.left)+mg:Math.min(innerWidth,sr2.right)-mg-w2)+'px','important'); bar.style.setProperty('right','auto','important'); return; }
   bar.style.maxHeight=''; [].forEach.call(bar.querySelectorAll('.srow'),function(r){ r.style.maxHeight=''; }); bar.style.setProperty('left',(Math.max(0,sr2.left)+mg)+'px','important'); bar.style.setProperty('right',(Math.max(0,innerWidth-sr2.right)+mg)+'px','important'); bar.style.removeProperty('width'); bar.style.top=(dd==='top'?z[0]:dd==='bottom'?z[1]-bar.offsetHeight:clampBarY((st.barY!=null?st.barY:0)*innerHeight))+'px'; return; }
- bar.style.top=clampBarY(v!=null?v*innerHeight:(compact&&!st.top?z[1]-bar.offsetHeight:z[0]))+'px'; }
+ if(compact) v=null; bar.style.top=clampBarY(v!=null?v*innerHeight:(compact&&!st.top?z[1]-bar.offsetHeight:z[0]))+'px'; }
 window.addEventListener('resize',function(){ if(bar.style.display!=='none') placeBar(); placeMini();
  // passage portrait / paysage : la loupe se ferme (son cadre et sa fenêtre ne correspondent plus à la nouvelle mise en page)
  var land=innerWidth>innerHeight; if(ZW.on&&((ZW.land!=null&&land!==ZW.land)||!zwRoom())) toggleZW(false); zwBtnState(); });
@@ -664,7 +664,7 @@ function gripify(b,f){ var y0=null, t0=0;
   if(!compactMQ.matches){ dockDrag(e); return; } // grande barre : la barre prend sa forme d'arrivée pendant le glisser
   y0=e.clientY; t0=bar.getBoundingClientRect().top; try{ b.setPointerCapture(e.pointerId); }catch(_){} });
  b.addEventListener('pointermove',function(e){ if(y0==null) return; var y=clampBarY(t0+e.clientY-y0); bar.style.top=y+'px'; bar.style.bottom='auto'; });
- ['pointerup','pointercancel'].forEach(function(t){ b.addEventListener(t,function(){ if(y0==null) return; y0=null; var v=parseFloat(bar.style.top)/innerHeight; if(compactMQ.matches) st.barYc=v; else st.barY=v; savePrefs(); placeMini(); }); }); }
+ ['pointerup','pointercancel'].forEach(function(t){ b.addEventListener(t,function(){ if(y0==null) return; y0=null; var v=parseFloat(bar.style.top)/innerHeight; if(compactMQ.matches) snapCompact(); else { st.barY=v; savePrefs(); } placeMini(); }); }); }
 var dockPreview=null;
 // comme dans Notability : appuyer sur un outil puis tirer déplace la barre ; un toucher bref choisit l'outil
 var barPend=null, eatClick=0;
@@ -675,7 +675,9 @@ window.addEventListener('pointermove',function(e){ if(cDrag&&e.pointerId===cDrag
  if(!barPend||e.pointerId!==barPend.id) return; if(document.querySelector('.ssa3reord')){ barPend=null; return; } if(Math.hypot(e.clientX-barPend.x,e.clientY-barPend.y)<10) return;
  if(barPend.c){ var ax=Math.abs(e.clientX-barPend.x), ay=Math.abs(e.clientY-barPend.y); if(ay>ax*1.2){ cDrag={id:e.pointerId,y0:barPend.y,t0:bar.getBoundingClientRect().top}; eatClick=Date.now()+800; } barPend=null; return; } var p0=barPend.e0; barPend=null; eatClick=Date.now()+800; dockDrag(p0); },true);
 ['pointerup','pointercancel'].forEach(function(t){ window.addEventListener(t,function(e){ if(barPend&&e.pointerId===barPend.id) barPend=null;
- if(cDrag&&e.pointerId===cDrag.id){ cDrag=null; st.barYc=parseFloat(bar.style.top)/innerHeight; savePrefs(); placeMini(); } },true); });
+ if(cDrag&&e.pointerId===cDrag.id){ cDrag=null; snapCompact(); placeMini(); } },true); });
+// petit écran : la barre se range en haut ou en bas (jamais au milieu de la partition)
+function snapCompact(){ var r=bar.getBoundingClientRect(); st.top=(r.top+r.height/2)<innerHeight/2; st.barYc=null; savePrefs(); bar.style.transition='top .2s ease'; placeBar(); setTimeout(function(){ bar.style.transition=''; },250); }
 window.addEventListener('click',function(e){ if(Date.now()<eatClick&&e.target.closest&&e.target.closest('#ssa3')){ e.preventDefault(); e.stopImmediatePropagation(); eatClick=0; } },true);
 // iPad, Mac : pendant le glisser la barre montre déjà sa forme d'arrivée (verticale près d'un côté, horizontale ailleurs, poignée sous le doigt)
 function dockDrag(e0){ var id=e0.pointerId, x0=e0.clientX, y0=e0.clientY, moved=false, GY=7;
@@ -931,9 +933,12 @@ pops.preset.addEventListener('input',function(e){ var p=curPreset(), t=e.target,
  if(k==='w') p.w=sToW(+t.value); if(k==='op') p.op=+t.value/100;
  if(k==='h'||k==='s'||k==='v'){ var h=p.hsv||hex2hsv(p.c); h=h.slice(); if(k==='h') h[0]=+t.value; if(k==='s') h[1]=t.value/100; if(k==='v') h[2]=t.value/100; p.hsv=h; p.c=hsv2hex(h[0],h[1],h[2]); }
  presetChanged(); });
+// petit écran : un panneau (tampons, formes) se place dans l'espace libre au-dessus ou au-dessous de la barre, sans la recouvrir
+function fitPanel(P){ if(!compactMQ.matches||bar.style.display==='none') return false; var bb=bar.getBoundingClientRect(), up=bb.top-8, dn=innerHeight-bb.bottom-8, below=dn>=up, room=Math.max(120,(below?dn:up)-6);
+ P.style.maxHeight=room+'px'; P.style.overflowY='auto'; var h=Math.min(P.offsetHeight,room), w=P.offsetWidth; P.style.transform=''; P.style.left=Math.max(4,(innerWidth-w)/2)+'px'; P.style.top=(below?bb.bottom+6:Math.max(4,bb.top-6-h))+'px'; return true; }
 function openStampPanel(){ renderStampPanel(); var P=pops.stamp; P.classList.add('on');
  var bb=bar.getBoundingClientRect(), x=st.stpPos?st.stpPos[0]*innerWidth:12, y=st.stpPos?st.stpPos[1]*innerHeight:(bar.style.display!=='none'&&bb.top<innerHeight/2?bb.bottom+6:12);
- P.style.transform=''; P.style.left=Math.max(4,Math.min(innerWidth-P.offsetWidth-4,x))+'px'; P.style.top=Math.max(4,Math.min(innerHeight-P.offsetHeight-4,y))+'px'; }
+ if(fitPanel(P)) return; P.style.transform=''; P.style.left=Math.max(4,Math.min(innerWidth-P.offsetWidth-4,x))+'px'; P.style.top=Math.max(4,Math.min(innerHeight-P.offsetHeight-4,y))+'px'; }
 function renderStampPanel(){ var C=COLL[st.coll]||COLL[0], P=pops.stamp; P.className='ssa3pop ssa3stp'+(COLL.length<2?' one':'')+(P.classList.contains('on')?' on':'');
  P.innerHTML='<div class="sh"><div class="grab"></div><div class="row"><span style="width:40px"></span><button data-a="coll" class="ttl" title="Choisir une collection">'+esc(C.name)+' ▾</button><span style="flex:1"></span><button data-a="x" class="x" title="Fermer">✕</button></div></div>'+
   '<div class="clist" style="display:none">'+COLL.map(function(c,i){ return '<button data-c="'+i+'" class="'+(i===st.coll?'on':'')+'">'+esc(c.name)+'</button>'; }).join('')+'</div>'+
@@ -955,7 +960,7 @@ function shOpt(k){ var o=st.shapeO[k]||{}; if(k==='staff'&&!o.n) o.n=5; if(k==='
 var SHOPT={ellipse:[['fill',1,'Remplir'],['fill',0,'Trait']],rect:[['fill',1,'Remplir'],['fill',0,'Trait']],staff:'step',repeat:'auto'};
 function openShapePanel(){ renderShapePanel(); var P=pops.shape; P.classList.add('on');
  var bb=bar.getBoundingClientRect(), x=st.shpPos?st.shpPos[0]*innerWidth:12, y=st.shpPos?st.shpPos[1]*innerHeight:(bar.style.display!=='none'&&bb.top<innerHeight/2?bb.bottom+6:12);
- P.style.transform=''; P.style.left=Math.max(4,Math.min(innerWidth-P.offsetWidth-4,x))+'px'; P.style.top=Math.max(4,Math.min(innerHeight-P.offsetHeight-4,y))+'px'; }
+ if(fitPanel(P)) return; P.style.transform=''; P.style.left=Math.max(4,Math.min(innerWidth-P.offsetWidth-4,x))+'px'; P.style.top=Math.max(4,Math.min(innerHeight-P.offsetHeight-4,y))+'px'; }
 function renderShapePanel(open){ var P=pops.shape; P.className='ssa3pop ssa3stp ssa3shp'+(P.classList.contains('on')?' on':'');
  P.innerHTML='<div class="sh"><div class="grab"></div><div class="row"><span style="width:40px"></span><span class="ttl">Formes</span><span style="flex:1"></span><button data-a="x" class="x" title="Fermer">✕</button></div></div><div class="list">'+
   SHAPES.map(function(q){ var k=q[0], on=k===st.shape, c=shCol(k), o=SHOPT[k];
@@ -1927,6 +1932,6 @@ window.__ssAnn3=api;
 if(['draw','eraser','text','stamp','shape','select'].indexOf(st.tool)<0) st.tool='draw';
 if(!SHI[st.shape]||st.shape==='slur') st.shape='slurU';
 buildBar(); if(compactMQ.addEventListener) compactMQ.addEventListener('change',function(){ buildBar(); }); window.addEventListener('resize',function(){ placeBar(); RU.len=rulerLen(); showRuler(); });
-st.hidden=false; bar.style.display='none'; st.top=false; mini.style.display='flex'; place2(); placeMini(); syncBar();
+st.hidden=false; bar.style.display='none'; mini.style.display='flex'; place2(); placeMini(); syncBar();
 (function loop(){ if(!api.dead){ place(); requestAnimationFrame(loop); } })();
 })();
