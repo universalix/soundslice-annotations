@@ -105,6 +105,12 @@ function newStore(){ return {v:3, layers:[{id:'l1',name:'Mes annotations',visibl
 var store=newStore();
 try{ var raw=localStorage.getItem(KEY); if(raw) store=JSON.parse(raw); }catch(e){}
 if(!store.layers||!store.layers.length) store=newStore();
+// calques libres (suivent la musique) et calques figés (gardent la mise en page d'origine, comme les « calques de page » de forScore)
+// les libres d'abord, les figés ensuite : la liste les montre en deux sections
+function normLayers(){ var a=store.layers.filter(function(l){ return !l.fix; }), b=store.layers.filter(function(l){ return l.fix; }); store.layers=a.concat(b); }
+normLayers();
+function frozen(){ return !!store.fixW&&store.layers.some(function(l){ return l.fix&&l.visible; }); }
+var FIXI={lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',unlock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>',flow:'<path d="M4 7h16M4 12h11a3 3 0 0 1 0 6h-3M4 17h4"/><path d="M14 15.5L11.5 18l2.5 2.5"/>'};
 // reprise des annotations de la version précédente du favori
 try{ var old=JSON.parse(localStorage.getItem('ssAnn:'+PATH)||'null');
  if(old&&old.items&&old.items.length&&!store.migrated){ old.items.forEach(function(it){ var n=migrate(it); if(n) store.items.push(n); }); store.migrated=1; save(); } }catch(e){}
@@ -777,7 +783,7 @@ function pv(){ var p=curPreset(), e=document.getElementById('ssa3pv'); if(!e) re
 function presetChanged(){ savePrefs(); renderStrip(); pv(); }
 
 var mini=document.createElement('div'); mini.id='ssa3mini'; document.body.appendChild(mini);
-mini.innerHTML='<button type="button" data-a="ann" title="Annoter (ou toucher la partition avec le stylet)"><span class="mic"><svg viewBox="0 0 24 24">'+I.pen+'</svg><i class="mdot"></i></span><span class="mlab">Annoter</span></button>';
+mini.innerHTML='<button type="button" data-a="ann" title="Annoter (ou toucher la partition avec le stylet)"><span class="mic"><svg viewBox="0 0 24 24">'+I.pen+'</svg><i class="mdot"></i><i class="mlock"><svg viewBox="0 0 24 24">'+FIXI.lock+'</svg></i></span><span class="mlab">Annoter</span></button>';
 var miniLP=null, miniLong=false; // appui long sur « Annoter » : changer de calque sans ouvrir la barre
 // glisser le bouton « Annoter » vers le haut ou le bas : il se range sur ce bord (et la barre s'ouvrira du même côté)
 var mDrag=null;
@@ -799,7 +805,7 @@ function layerHint(){ var L=store.layers.filter(function(l){ return l.id===store
  lhint.innerHTML='<i style="background:'+layerCol(L)+'"></i>'+esc(L.name); lhint.style.display='flex'; var w=lhint.offsetWidth, h=lhint.offsetHeight, left=r.left-w-8; if(left<8) left=r.right+8;
  lhint.style.left=Math.max(8,Math.min(innerWidth-w-8,left))+'px'; lhint.style.top=(r.top+(r.height-h)/2)+'px'; lhint.classList.remove('off'); void lhint.offsetWidth; lhint.classList.add('on');
  clearTimeout(lhintT); lhintT=setTimeout(function(){ lhint.classList.remove('on'); lhint.classList.add('off'); lhintT=setTimeout(function(){ lhint.style.display='none'; },350); },1500); }
-function syncMini(){ var L=store.layers.filter(function(l){ return l.id===store.active; })[0], d=mini.querySelector('.mdot'); if(d){ d.style.background=layerCol(L); } var b=mini.querySelector('button'); if(b&&L) b.title='Annoter — calque : '+L.name+' (appui long pour changer de calque)';
+function syncMini(){ mini.classList.toggle('fx',frozen()); bar.classList.toggle('fx',frozen()); var L=store.layers.filter(function(l){ return l.id===store.active; })[0], d=mini.querySelector('.mdot'); if(d){ d.style.background=layerCol(L); } var b=mini.querySelector('button'); if(b&&L) b.title='Annoter — calque : '+L.name+' (appui long pour changer de calque)';
  if(mini.__ln!==undefined&&L&&mini.__ln!==L.id&&(st.mode!=='ann'||st.auto)) layerHint(); mini.__ln=L?L.id:null; }
 function place2(){ bar.classList.toggle('top',!!st.top); mini.classList.toggle('top',!!st.top); }
 var rulerEl=document.createElement('div'); rulerEl.className='ssa3ruler'; rulerEl.innerHTML='<span>0°</span>'; document.body.appendChild(rulerEl);
@@ -880,16 +886,18 @@ function layerThumbs(){ var out={}, keep=geo, bb=null; geo={}; if(!MAP) { geo=ke
  Object.keys(mk).forEach(function(k){ out[k]='<svg viewBox="'+(cx-w/2).toFixed(0)+' '+(cy-h/2).toFixed(0)+' '+w.toFixed(0)+' '+h.toFixed(0)+'" preserveAspectRatio="xMidYMid meet">'+mk[k].join('').replace(/data-id="[^"]*"/g,'')+'</svg>'; }); return out; }
 var LIC={merge:'<path d="M9 9V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-4"/><rect x="3" y="9" width="12" height="12" rx="2"/><path d="M8 16l5-5M9 11h4v4"/>',dup:'<path d="M9 9V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-4"/><rect x="3" y="9" width="12" height="12" rx="2"/><path d="M9 12v6M6 15h6"/>',
  eyeOff:'<path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c6 0 10 6 10 6a17 17 0 0 1-3.2 3.7M6.6 6.6A17 17 0 0 0 2 12s4 6 10 6a9.7 9.7 0 0 0 4.4-1"/>'};
+function secHead(fx){ return '<div class="lsec"><svg viewBox="0 0 24 24">'+(fx?FIXI.lock:FIXI.flow)+'</svg><span>'+(fx?'Calques figés':'Calques libres')+'</span><small>'+(fx?'mise en page d’origine':'suivent la musique')+'</small></div>'; }
+function addRow(fx){ return '<button data-a="add" data-fix="'+fx+'" class="lsadd" title="'+(fx?'Nouveau calque figé':'Nouveau calque libre')+'"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>'; }
 function renderLayers(open){ var cnt=function(id){ return store.items.filter(function(i){ return i.layer===id; }).length; }, TH=layerThumbs();
  pops.layers.className='ssa3pop ssa3lyr'+(pops.layers.classList.contains('on')?' on':'');
- pops.layers.innerHTML='<div class="lh"><span>Calques</span><button data-a="x" class="x" title="Fermer">✕</button></div><div class="ll">'+store.layers.map(function(l,i){ var on=l.id===store.active, n=cnt(l.id);
-  return '<div class="lw'+(open===l.id?' open':'')+'" data-id="'+esc(l.id)+'"><div class="la"><button data-a="clear" class="lc"'+(n?'':' disabled')+'>Vider</button><button data-a="del" class="ld"'+(store.layers.length<2?' disabled':'')+'>Supprimer</button></div>'+
-   '<div class="lr'+(on?' act':'')+'"><span class="lt">'+(TH[l.id]||'')+'</span><span class="lnm" title="Toucher : rendre actif ; toucher le calque actif : renommer ; appui long : déplacer"><i class="lcol" style="background:'+layerCol(l)+'"></i>'+esc(l.name)+'<small>'+n+' annotation'+(n>1?'s':'')+'</small></span>'+
-   '<span class="lb"><button data-a="vis" class="lv'+(l.visible?'':' off')+'" title="Afficher ou masquer"><svg viewBox="0 0 24 24">'+(l.visible?I.eye:LIC.eyeOff)+'</svg></button>'+
-   '<button data-a="merge" title="Fusionner avec le calque du dessus"'+(i<1?' disabled':'')+'><svg viewBox="0 0 24 24">'+LIC.merge+'</svg></button>'+
+ pops.layers.innerHTML='<div class="lh"><span>Calques</span><button data-a="x" class="x" title="Fermer">✕</button></div><div class="ll">'+store.layers.map(function(l,i){ var sec=''; if(i===0||!!store.layers[i-1].fix!==!!l.fix){ if(l.fix&&i>0) sec+=addRow(0); sec+=secHead(!!l.fix); } var on=l.id===store.active, n=cnt(l.id);
+  return sec+'<div class="lw'+(open===l.id?' open':'')+'" data-id="'+esc(l.id)+'"><div class="la"><button data-a="clear" class="lc"'+(n?'':' disabled')+'>Vider</button><button data-a="del" class="ld"'+(store.layers.length<2?' disabled':'')+'>Supprimer</button></div>'+
+   '<div class="lr'+(on?' act':'')+'"><span class="lt">'+(TH[l.id]||'')+(l.fix?'<i class="ltl"><svg viewBox="0 0 24 24">'+FIXI.lock+'</svg></i>':'')+'</span><span class="lnm" title="Toucher : rendre actif ; toucher le calque actif : renommer ; appui long : déplacer"><i class="lcol" style="background:'+layerCol(l)+'"></i>'+esc(l.name)+'<small>'+n+' annotation'+(n>1?'s':'')+'</small></span>'+
+   '<span class="lb"><button data-a="fix" class="lfx'+(l.fix?' on':'')+'" title="'+(l.fix?'Libérer : les annotations suivront la musique':'Figer : garder la mise en page actuelle')+'"><svg viewBox="0 0 24 24">'+(l.fix?FIXI.lock:FIXI.unlock)+'</svg></button><button data-a="vis" class="lv'+(l.visible?'':' off')+'" title="Afficher ou masquer"><svg viewBox="0 0 24 24">'+(l.visible?I.eye:LIC.eyeOff)+'</svg></button>'+
+   '<button data-a="merge" title="Fusionner avec le calque du dessus"'+(i<1||!!store.layers[i-1].fix!==!!l.fix?' disabled':'')+'><svg viewBox="0 0 24 24">'+LIC.merge+'</svg></button>'+
    '<button data-a="dup" title="Dupliquer le calque"><svg viewBox="0 0 24 24">'+LIC.dup+'</svg></button></span>'+
-   '<button data-a="more" class="lm" title="Vider ou supprimer">•••</button></div></div>'; }).join('')+'</div>'+
-  '<div class="lf"><button data-a="add" class="ladd" title="Nouveau calque, sous le calque actif"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button data-a="reset" class="lrs" title="Pour les essais : revenir aux calques « Mes annotations » et « Professeur » (les annotations des autres calques sont effacées ; ↶ pour annuler)">Calques par défaut</button></div>'; setTimeout(keepLayersUp,0); }
+   '<button data-a="more" class="lm" title="Vider ou supprimer">•••</button></div></div>'; }).join('')+(store.layers.some(function(l){ return l.fix; })?addRow(1):addRow(0)+secHead(true)+'<div class="lsnone">Un calque figé garde la mise en page où il a été dessiné : pour encadrer deux lignes, tracer une accolade dans la marge…</div>'+addRow(1))+'</div>'+
+  '<div class="lf"><button data-a="reset" class="lrs" title="Pour les essais : revenir aux calques « Mes annotations » et « Professeur » (les annotations des autres calques sont effacées ; ↶ pour annuler)">Calques par défaut</button></div>'; setTimeout(keepLayersUp,0); }
 function keepLayersUp(){ var P=pops.layers; if(!P.classList.contains('on')) return; var q=bar.getBoundingClientRect(), ll=P.querySelector('.ll');
  // la liste défile : la fenêtre ne doit jamais dépasser de l'écran (ni recouvrir la barre)
  if(ll){ ll.style.maxHeight=''; var r0=P.getBoundingClientRect(), up=bar.style.display!=='none'&&r0.top<q.top&&r0.bottom>q.top-8, room=(up?q.top-8:innerHeight)-16, over=r0.height-room; if(over>0) ll.style.maxHeight=Math.max(110,ll.offsetHeight-over)+'px'; }
@@ -899,14 +907,18 @@ pops.layers.addEventListener('click',function(e){ var P=pops.layers, b=e.target.
  var w=e.target.closest('.lw'), id2=w&&w.dataset.id, L=id2&&layerById(id2), i=L?store.layers.indexOf(L):-1, A=layerById(store.active), ai=store.layers.indexOf(A);
  var a=b&&b.dataset.a;
  if(a==='x'){ P.classList.remove('on'); return; }
- if(a==='add'){ push(); var id='l'+Date.now().toString(36); store.layers.splice(ai+1,0,{id:id,name:'Calque '+(store.layers.length+1),visible:true}); store.active=id; save(); draw(); renderLayers(); return; }
+ if(a==='add'){ push(); var fx=b.dataset.fix==='1', id='l'+Date.now().toString(36), nl2={id:id,name:(fx?'Calque figé ':'Calque ')+(store.layers.length+1),visible:true};
+  if(fx){ nl2.fix=1; if(!store.fixW) store.fixW=natW(); }
+  // sous le calque actif s'il est de la même sorte, sinon en tête de sa section
+  var at=(A&&!!A.fix===fx)?ai+1:(fx?store.layers.filter(function(l){ return !l.fix; }).length:0); store.layers.splice(at,0,nl2); normLayers(); store.active=id; save(); applyFix(); draw(); renderLayers(); syncBar(); return; }
+ if(a==='fix'&&L){ push(); if(L.fix) delete L.fix; else { L.fix=1; L.visible=true; if(!store.fixW) store.fixW=natW(); } normLayers(); save(); applyFix(); draw(); renderLayers(); syncBar(); layerToast(L.fix?'« '+L.name+' » figé : il garde la mise en page actuelle':'« '+L.name+' » libéré : il suit la musique'); return; }
  if(a==='reset'){ if(!b.dataset.sure){ b.dataset.sure=1; b.textContent='Sûr ? Toucher à nouveau'; return; } push(); var D=newStore().layers, keep={}; D.forEach(function(d){ var o=layerById(d.id); if(o){ d.name=o.id==='l1'||o.id==='l2'?d.name:o.name; } keep[d.id]=1; });
   var n0=store.items.length; store.items=store.items.filter(function(it){ return keep[it.layer]; }); store.layers=D; store.active='l1'; save(); draw(); renderLayers(); layerToast('Calques par défaut rétablis'+(n0-store.items.length?' ('+(n0-store.items.length)+' annotations retirées)':'')); return; }
  if(!L) return;
- if(a==='vis'){ L.visible=!L.visible; save(); draw(); renderLayers(); return; }
- if(a==='dup'){ push(); var nid='l'+Date.now().toString(36); store.layers.splice(i+1,0,{id:nid,name:L.name+' (copie)',visible:true});
+ if(a==='vis'){ L.visible=!L.visible; save(); applyFix(); draw(); renderLayers(); syncBar(); return; }
+ if(a==='dup'){ push(); var nid='l'+Date.now().toString(36); store.layers.splice(i+1,0,L.fix?{id:nid,name:L.name+' (copie)',visible:true,fix:1}:{id:nid,name:L.name+' (copie)',visible:true});
   store.items.filter(function(it){ return it.layer===L.id; }).forEach(function(it){ var c=JSON.parse(JSON.stringify(it)); c.id=uid(); c.layer=nid; store.items.push(c); }); store.active=nid; save(); draw(); renderLayers(); layerToast('« '+L.name+' » dupliqué'); return; }
- if(a==='merge'&&i>0){ var U=store.layers[i-1]; push(); store.items.forEach(function(it){ if(it.layer===L.id) it.layer=U.id; }); store.layers.splice(i,1); if(store.active===L.id) store.active=U.id; U.visible=true; save(); draw(); renderLayers(); layerToast('« '+L.name+' » fusionné dans « '+U.name+' »'); return; }
+ if(a==='merge'&&i>0&&!!store.layers[i-1].fix===!!L.fix){ var U=store.layers[i-1]; push(); store.items.forEach(function(it){ if(it.layer===L.id) it.layer=U.id; }); store.layers.splice(i,1); if(store.active===L.id) store.active=U.id; U.visible=true; save(); draw(); renderLayers(); layerToast('« '+L.name+' » fusionné dans « '+U.name+' »'); return; }
  if(a==='more'){ renderLayers(w.classList.contains('open')?null:id2); return; }
  if(a==='clear'){ push(); var n=store.items.filter(function(it){ return it.layer===id2; }).length; store.items=store.items.filter(function(it){ return it.layer!==id2; }); save(); draw(); renderLayers(); layerToast(n+' annotation'+(n>1?'s':'')+' effacée'+(n>1?'s':'')); return; }
  if(a==='del'&&store.layers.length>1){ push(); store.layers.splice(i,1); store.items=store.items.filter(function(it){ return it.layer!==id2; }); if(store.active===id2) store.active=store.layers[Math.min(i,store.layers.length-1)].id; save(); draw(); renderLayers(); layerToast('Calque « '+L.name+' » supprimé'); return; }
@@ -927,7 +939,7 @@ pops.layers.addEventListener('click',function(e){ var P=pops.layers, b=e.target.
   if(!sw.h&&(Math.abs(dx)>8||Math.abs(dy)>8)){ clearTimeout(sw.t); if(Math.abs(dx)>Math.abs(dy)*1.3){ sw.h=true; try{ P.setPointerCapture(e.pointerId); }catch(_){} } else { sw=null; return; } }
   if(sw.h){ sw.r.style.transition='none'; sw.r.style.transform='translateX('+Math.max(-150,Math.min(0,sw.o+dx))+'px)'; } });
  function end(e){ if(!sw) return; var s2=sw; sw=null; clearTimeout(s2.t);
-  if(s2.mv){ P.__sw=Date.now(); if(s2.to!==s2.i0){ push(); var Lr=store.layers.splice(s2.i0,1)[0]; store.layers.splice(s2.to,0,Lr); save(); draw(); } renderLayers(); return; }
+  if(s2.mv){ P.__sw=Date.now(); var nf=store.layers.filter(function(l){ return !l.fix; }).length; if(store.layers[s2.i0].fix) s2.to=Math.max(nf,s2.to); else s2.to=Math.min(nf-1,s2.to); if(s2.to!==s2.i0){ push(); var Lr=store.layers.splice(s2.i0,1)[0]; store.layers.splice(s2.to,0,Lr); save(); draw(); } renderLayers(); return; }
   if(!s2.h) return; P.__sw=Date.now(); var x=s2.o+e.clientX-s2.x; s2.r.style.transition=''; s2.r.style.transform=''; renderLayers(x<-60?s2.w.dataset.id:null); }
  P.addEventListener('pointerup',end); P.addEventListener('pointercancel',end);
  P.addEventListener('contextmenu',function(e){ if(e.target.closest('.lr')) e.preventDefault(); });
@@ -1659,7 +1671,7 @@ function syncBar(){ try{ zwBtnState(); }catch(_){} if(!CTL) return; HINTS.forEac
  syncMini(); var L=store.layers.filter(function(l){ return l.id===store.active; })[0], ln=null; var lc=layerCol(L); bar.style.setProperty('--lcol',lc); [].forEach.call(document.querySelectorAll('#ssa3 .ssa3ln'),function(e){ e.textContent=''; e.classList.add('dot'); e.style.setProperty('background',lc,'important'); e.parentNode.parentNode.title='Calque actif : '+(L?L.name:'')+' ('+store.layers.length+' calques)'; }); [].forEach.call(document.querySelectorAll('#ssa3 .lyn'),function(e){ e.textContent=L?L.name:''; });
  [].forEach.call(document.querySelectorAll('#ssa3 .lch'),function(e){ var nm=L?L.name:''; e.querySelector('.lcn').textContent=nm; e.querySelector('.lcd').style.background=layerCol(L); if(e.__ln!==undefined&&e.__ln!==nm){ e.classList.remove('lpulse'); void e.offsetWidth; e.classList.add('lpulse'); } e.__ln=nm; });
  var se=document.getElementById('ssa3st'); if(se) se.innerHTML=stampPreview(st.stamp,'currentColor').replace('width="44" height="34" viewBox="0 0 44 34"','viewBox="5 3 34 28"'); // dans le bouton : signe recadré, plus grand
- var tt=document.getElementById('ssa3tt'); if(tt){ tt.innerHTML=esc(docTitle())+' <span class="tln">·<i class="lcd" style="background:'+lc+'"></i>'+esc(L?L.name:'')+'</span>'; }
+ var tt=document.getElementById('ssa3tt'); if(tt){ var fz=frozen(); tt.innerHTML=esc(docTitle())+' <span class="tln">·<i class="lcd" style="background:'+lc+'"></i>'+esc(L?L.name:'')+'</span><span class="tmode'+(fz?' fx':'')+'" title="'+(fz?'Mise en page figée : un calque figé est affiché ; le zoom agrandit comme une loupe':'Mise en page libre : les annotations suivent la musique quand la mise en page change')+'"><svg viewBox="0 0 24 24">'+(fz?FIXI.lock:FIXI.flow)+'</svg>'+(fz?'Figée':'Libre')+'</span>'; }
  var sh=document.getElementById('ssa3sh'); if(sh) sh.innerHTML=SHI[st.shape];
  if(CTL.info) CTL.info.textContent=scanning?'Recalage…':(MAP?'':'Analyse…');
  var s=document.getElementById('ssa3stats'); if(s&&MAP) s.textContent=MAP.ms.length+' mesures sur '+MAP.systems.length+' lignes'+(MAP.stats?' · relevé en '+(MAP.stats.t/1000).toFixed(1)+' s':' · mise en page mémorisée')+' · version '+BUILD; }
