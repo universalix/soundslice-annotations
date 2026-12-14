@@ -114,14 +114,16 @@ function frozen(){ return !!store.fix&&store.layers.some(function(l){ return l.f
 function curStarts(){ if(!MAP||!MAP.ms.length) return null; var o=[]; MAP.ms.forEach(function(m,i){ if(i===0||m.y!==MAP.ms[i-1].y) o.push(i); }); return o.join(','); }
 // la mise en page affichée est-elle la mise en page figée ? (inconnu tant que la partition n'est pas relevée)
 function rsbBox(){ return document.getElementById('respectbrksckbox'); }
-function rsbOn(){ var r=rsbBox(); return !!(r&&r.checked); }
 function fixOk(){ var F=store.fix; if(!F) return true; var c=curStarts(); if(c===null) return true;
- if(F.mode==='author'&&!rsbOn()) return false;
  // mise en page figée tout juste choisie : on note ses débuts de ligne dès que Soundslice l'a affichée
  if(!F.starts){ if(MAP&&MAP.sig===sig()&&(!F.pend||MAP.sig!==F.pend||Date.now()-F.t>4000)){ F.starts=c; delete F.pend; delete F.t; save(); } return true; }
  return c===F.starts; }
-// Soundslice coche lui-même la case quand on la « clique » par script : la mise en page change aussitôt
-function rsbSet(on){ var r=rsbBox(); if(r&&r.checked!==on){ r.click(); return true; } return false; }
+// « Respecter les sauts de portée de l'auteur » : la case n'est à jour que réglages du lecteur ouverts ;
+// on les ouvre un instant, on coche si besoin, puis on les referme. cb(true) si la mise en page a dû changer.
+function rsbSet(on,cb){ var g=[].slice.call(document.querySelectorAll('footer.controlbar button')).filter(function(b){ return (b.title||'')==='Plus de paramètres'||/settings/i.test(b.getAttribute('aria-label')||''); })[0];
+ var r0=rsbBox(), open=!!(r0&&r0.closest('label')&&r0.closest('label').offsetParent);
+ if(!open&&g) g.click();
+ setTimeout(function(){ var r=rsbBox(), ch=false; if(r&&r.checked!==on){ r.click(); ch=true; } if(!open&&g) setTimeout(function(){ g.click(); },150); if(cb) cb(ch); },350); }
 function fixModeName(){ return store.fix?(store.fix.mode==='author'?'sauts de portée de l’auteur':'mise en page personnalisée'):''; }
 var FIXI={lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',unlock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>',flow:'<path d="M4 7h16M4 12h11a3 3 0 0 1 0 6h-3M4 17h4"/><path d="M14 15.5L11.5 18l2.5 2.5"/>'};
 // reprise des annotations de la version précédente du favori
@@ -940,7 +942,7 @@ pops.layers.addEventListener('click',function(e){ var P=pops.layers, b=e.target.
   // sous le calque actif s'il est de la même sorte, sinon en tête de sa section
   var at=(A&&!!A.fix===fx)?ai+1:(fx?store.layers.filter(function(l){ return !l.fix; }).length:0); store.layers.splice(at,0,nl2); normLayers(); store.active=id; save(); draw(); renderLayers(); syncBar(); return; }
  if(a==='fixchg'){ askFix(null,true); return; }
- if(a==='fixgo'){ rsbSet(true); setTimeout(function(){ renderLayers(); syncBar(); },1500); return; }
+ if(a==='fixgo'){ rsbSet(true,function(){ setTimeout(function(){ renderLayers(); syncBar(); },1500); }); return; }
  if(a==='fix'&&L){ if(!L.fix&&!store.fix){ askFix(function(){ push(); L.fix=1; L.visible=true; normLayers(); save(); draw(); renderLayers(); syncBar(); layerToast('« '+L.name+' » figé'); }); return; }
   push(); if(L.fix) delete L.fix; else { L.fix=1; L.visible=true; } normLayers(); if(!store.layers.some(function(l){ return l.fix; })) delete store.fix; save(); draw(); renderLayers(); syncBar(); layerToast(L.fix?'« '+L.name+' » figé : il garde la mise en page actuelle':'« '+L.name+' » libéré : il suit la musique'); return; }
  if(a==='reset'){ if(!b.dataset.sure){ b.dataset.sure=1; b.textContent='Sûr ? Toucher à nouveau'; return; } push(); var D=newStore().layers, keep={}; D.forEach(function(d){ var o=layerById(d.id); if(o){ d.name=o.id==='l1'||o.id==='l2'?d.name:o.name; } keep[d.id]=1; });
@@ -1720,10 +1722,10 @@ function askFix(cb,change){ fixCB=cb; var r=rsbBox(), has=!!r&&!!r.closest('labe
 pops.fixq.addEventListener('click',function(e){ var x=e.target.closest('button'); if(!x||x.disabled) return; var a=x.dataset.a; closePops(); if(a==='no') return;
  if(!MAP){ toast('Relevé de la partition en cours : réessayez dans un instant.'); return; }
  push();
- if(a==='author'){ var s0=sig(), ch=rsbSet(true); store.fix=ch?{mode:'author',starts:null,pend:s0,t:Date.now()}:{mode:'author',starts:curStarts()}; }
- else store.fix={mode:'custom',starts:curStarts()};
- save(); draw(); renderLayers(); syncBar(); toast('Mise en page figée : '+fixModeName()+(a==='author'&&!rsbOn()?' (cochez « Respecter les sauts de portée de l’auteur » dans les réglages du lecteur)':'')+'.',4500);
- var cb=fixCB; fixCB=null; if(cb) cb(); });
+ var cb=fixCB; fixCB=null;
+ var done=function(){ save(); draw(); renderLayers(); syncBar(); toast('Mise en page figée : '+fixModeName()+'.',3500); if(cb) cb(); };
+ if(a==='author'){ var s0=sig(); rsbSet(true,function(ch){ store.fix=ch?{mode:'author',starts:null,pend:s0,t:Date.now()}:{mode:'author',starts:curStarts()}; done(); }); }
+ else { store.fix={mode:'custom',starts:curStarts()}; done(); } });
 function cancelAnn(b){ if(!sess||snap()===sess||st.noAsk||!b){ exitAnn(false); return; }
  pops.cancel.innerHTML='<div class="cq">Êtes-vous sûr ?</div><label class="ca"><span>Toujours</span><input type="checkbox"><i></i></label><button data-a="drop" class="cd">Ne pas enregistrer</button><button data-a="keep" class="cc">Continuer</button>'; openPop(pops.cancel,b); }
 pops.cancel.addEventListener('click',function(e){ var x=e.target.closest('button'); if(!x) return; var al=pops.cancel.querySelector('input').checked; closePops();
