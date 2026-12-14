@@ -120,11 +120,22 @@ function fixOk(){ var F=store.fix; if(!F) return true; var c=curStarts(); if(c==
  return c===F.starts; }
 // « Respecter les sauts de portée de l'auteur » : la case n'est à jour que réglages du lecteur ouverts ;
 // on les ouvre un instant, on coche si besoin, puis on les referme. Le rappel reçoit « vrai » si la mise en page a dû changer.
-function rsbSet(on,cb){ var g=[].slice.call(document.querySelectorAll('footer.controlbar button')).filter(function(b){ return (b.title||'')==='Plus de paramètres'||/settings/i.test(b.getAttribute('aria-label')||''); })[0];
+function withSettings(fn){ var g=[].slice.call(document.querySelectorAll('footer.controlbar button')).filter(function(b){ return (b.title||'')==='Plus de paramètres'||/settings/i.test(b.getAttribute('aria-label')||''); })[0];
  var r0=rsbBox(), open=!!(r0&&r0.closest('label')&&r0.closest('label').offsetParent);
  if(!open&&g) g.click();
- setTimeout(function(){ var r=rsbBox(), ch=false; if(r&&r.checked!==on){ r.click(); ch=true; } if(!open&&g) setTimeout(function(){ g.click(); },150); if(cb) cb(ch); },350); }
-function fixModeName(){ return store.fix?(store.fix.mode==='author'?'sauts de portée de l’auteur':'mise en page personnalisée'):''; }
+ setTimeout(function(){ fn(function(){ if(!open&&g) setTimeout(function(){ g.click(); },150); }); },350); }
+function rsbSet(on,cb){ withSettings(function(done){ var r=rsbBox(), ch=false; if(r&&r.checked!==on){ r.click(); ch=true; } done(); if(cb) cb(ch); }); }
+// mise en page personnalisée = « Adapté à l'écran » décoché + largeur fixe (en interlignes) : Soundslice garde alors
+// les mêmes lignes quelle que soit la fenêtre (il réduit la partition si elle est trop étroite) ; le zoom ne fait qu'agrandir
+function slideTo(el,v){ if(!el||String(el.value)===String(v)) return false; el.value=v; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); return true; }
+function lineSS(){ if(!MAP||!MAP.systems.length) return null; var Y=MAP.systems[0], l=MAP.ms.filter(function(m){ return m.y===Y.i; }); if(!l.length||!Y.sp) return null; return (l[l.length-1].R-(Y.x0!=null?Y.x0:l[0].L))/Y.sp; }
+function customSet(F,cb){ withSettings(function(done){ var fit=document.getElementById('fitscreentoggle'), w=document.getElementById('stavewidthrg'), z=document.getElementById('resizerange'), ch=false;
+  if(!F.width&&w){ var mx=+w.max||205, cur=+w.value; if(fit&&fit.checked||cur>=mx){ var est=lineSS(); cur=Math.round(Math.max(+w.min||25,Math.min(mx-1,est?est+6:cur>=mx?mx-1:cur))); } F.width=cur; F.zoom=z?+z.value:0; }
+  if(fit&&fit.checked){ fit.click(); ch=true; }
+  if(slideTo(w,F.width)) ch=true;
+  if(z&&F.zoom!=null&&slideTo(z,F.zoom)) ch=true;
+  done(); if(cb) cb(ch); }); }
+function fixModeName(){ var F=store.fix; return F?(F.mode==='author'?'sauts de portée de l’auteur':'largeur '+(F.width||'?')+(F.zoom!=null?', zoom '+Math.round(100*(1+F.zoom/36))+' %':'')):''; }
 var FIXI={lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',unlock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>',flow:'<path d="M4 7h16M4 12h11a3 3 0 0 1 0 6h-3M4 17h4"/><path d="M14 15.5L11.5 18l2.5 2.5"/>'};
 // reprise des annotations de la version précédente du favori
 try{ var old=JSON.parse(localStorage.getItem('ssAnn:'+PATH)||'null');
@@ -914,7 +925,7 @@ var LIC={merge:'<path d="M9 9V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-4
  eyeOff:'<path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c6 0 10 6 10 6a17 17 0 0 1-3.2 3.7M6.6 6.6A17 17 0 0 0 2 12s4 6 10 6a9.7 9.7 0 0 0 4.4-1"/>'};
 function secHead(fx){ var h='<div class="lsec"><svg viewBox="0 0 24 24">'+(fx?FIXI.lock:FIXI.flow)+'</svg><span>'+(fx?'Calques figés':'Calques libres')+'</span><small>'+(fx?(store.fix?fixModeName():'une seule mise en page figée'):'suivent la musique')+'</small>'+(fx&&store.fix?'<button data-a="fixchg" class="lsch">Changer…</button>':'')+'</div>';
  if(fx&&store.fix&&!fixOk()&&store.fix.mode==='author') h+='<div class="lswarn">La partition affichée ne suit pas les sauts de portée de l’auteur : les calques figés sont masqués.<button data-a="fixgo" class="lsgo">Rétablir les sauts de portée</button></div>';
- else if(fx&&store.fix&&!fixOk()) h+='<div class="lswarn">'+(store.fix.mode==='author'?'La partition affichée ne suit pas les sauts de portée de l’auteur : les calques figés sont masqués. Dans les réglages du lecteur (roue en bas à droite), cochez « Respecter les sauts de portée de l’auteur ».':'La partition affichée n’a pas les lignes de la mise en page figée : les calques figés sont masqués. Revenez à la taille d’écran et au zoom du moment où vous l’avez figée.')+'</div>';
+ else if(fx&&store.fix&&!fixOk()) h+='<div class="lswarn">'+(store.fix.mode==='author'?'La partition affichée ne suit pas les sauts de portée de l’auteur : les calques figés sont masqués. Dans les réglages du lecteur (roue en bas à droite), cochez « Respecter les sauts de portée de l’auteur ».':'La partition affichée n’a pas les lignes de la mise en page figée : les calques figés sont masqués.<button data-a="fixgo" class="lsgo">Rétablir la mise en page figée</button>')+'</div>';
  return h; }
 function addRow(fx){ return '<button data-a="add" data-fix="'+fx+'" class="lsadd" title="'+(fx?'Nouveau calque figé':'Nouveau calque libre')+'"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>'; }
 function renderLayers(open){ var cnt=function(id){ return store.items.filter(function(i){ return i.layer===id; }).length; }, TH=layerThumbs();
@@ -942,7 +953,7 @@ pops.layers.addEventListener('click',function(e){ var P=pops.layers, b=e.target.
   // sous le calque actif s'il est de la même sorte, sinon en tête de sa section
   var at=(A&&!!A.fix===fx)?ai+1:(fx?store.layers.filter(function(l){ return !l.fix; }).length:0); store.layers.splice(at,0,nl2); normLayers(); store.active=id; save(); draw(); renderLayers(); syncBar(); return; }
  if(a==='fixchg'){ askFix(null,true); return; }
- if(a==='fixgo'){ rsbSet(true,function(){ setTimeout(function(){ renderLayers(); syncBar(); },1500); }); return; }
+ if(a==='fixgo'){ var aft=function(){ setTimeout(function(){ renderLayers(); syncBar(); },1500); }; if(store.fix.mode==='author') rsbSet(true,aft); else customSet(store.fix,function(){ save(); aft(); }); return; }
  if(a==='fix'&&L){ if(!L.fix&&!store.fix){ askFix(function(){ push(); L.fix=1; L.visible=true; normLayers(); save(); draw(); renderLayers(); syncBar(); layerToast('« '+L.name+' » figé'); }); return; }
   push(); if(L.fix) delete L.fix; else { L.fix=1; L.visible=true; } normLayers(); if(!store.layers.some(function(l){ return l.fix; })) delete store.fix; save(); draw(); renderLayers(); syncBar(); layerToast(L.fix?'« '+L.name+' » figé : il garde la mise en page actuelle':'« '+L.name+' » libéré : il suit la musique'); return; }
  if(a==='reset'){ if(!b.dataset.sure){ b.dataset.sure=1; b.textContent='Sûr ? Toucher à nouveau'; return; } push(); var D=newStore().layers, keep={}; D.forEach(function(d){ var o=layerById(d.id); if(o){ d.name=o.id==='l1'||o.id==='l2'?d.name:o.name; } keep[d.id]=1; });
@@ -1718,7 +1729,7 @@ function askFix(cb,change){ fixCB=cb; var r=rsbBox(), has=!!r&&!!r.closest('labe
  pops.fixq.innerHTML='<div class="fh">Figer la mise en page</div><p>Une partition n’a qu’<b>une seule</b> mise en page figée : tous les calques figés la partagent. Les calques libres continuent de suivre la musique.</p>'+
   (change&&nf?'<p class="fw">'+nf+' annotation'+(nf>1?'s':'')+' figée'+(nf>1?'s':'')+' risque'+(nf>1?'nt':'')+' de ne plus tomber juste.</p>':'')+
   '<button data-a="author"'+(has?'':' disabled')+'><b>Sauts de portée de l’auteur</b><small>'+(has?'Les mêmes lignes sur tous les appareils, tenues par Soundslice.':'Cette partition n’a pas de sauts de portée.')+'</small></button>'+
-  '<button data-a="custom"><b>Mise en page actuelle</b><small>Les lignes telles qu’elles sont à l’écran. Elles ne reviennent qu’avec la même taille d’écran et le même zoom.</small></button>'+
+  '<button data-a="custom"><b>Mise en page actuelle</b><small>Les lignes telles qu’elles sont à l’écran. Le favori fixe la largeur des lignes dans les réglages du lecteur (« Adapté à l’écran » se décoche) : les mêmes lignes sur tous les appareils, la partition est réduite sur un écran plus étroit.</small></button>'+
   '<button data-a="no" class="fn">Annuler</button>';
  var an=bar; ['layers','layersN','title','layerChip'].some(function(k){ return (CTL[k]||[]).some(function(x){ if(x.offsetParent){ an=x; return true; } }); }); openPop(pops.fixq,an); }
 pops.fixq.addEventListener('click',function(e){ var x=e.target.closest('button'); if(!x||x.disabled) return; var a=x.dataset.a; closePops(); if(a==='no') return;
@@ -1727,7 +1738,7 @@ pops.fixq.addEventListener('click',function(e){ var x=e.target.closest('button')
  var cb=fixCB; fixCB=null;
  var done=function(){ save(); draw(); renderLayers(); syncBar(); toast('Mise en page figée : '+fixModeName()+'.',3500); if(cb) cb(); };
  if(a==='author'){ var s0=sig(); rsbSet(true,function(ch){ store.fix=ch?{mode:'author',starts:null,pend:s0,t:Date.now()}:{mode:'author',starts:curStarts()}; done(); }); }
- else { store.fix={mode:'custom',starts:curStarts()}; done(); } });
+ else { var s1=sig(), F={mode:'custom'}; customSet(F,function(ch){ F.starts=ch?null:curStarts(); if(ch){ F.pend=s1; F.t=Date.now(); } store.fix=F; done(); }); } });
 function cancelAnn(b){ if(!sess||snap()===sess||st.noAsk||!b){ exitAnn(false); return; }
  pops.cancel.innerHTML='<div class="cq">Êtes-vous sûr ?</div><label class="ca"><span>Toujours</span><input type="checkbox"><i></i></label><button data-a="drop" class="cd">Ne pas enregistrer</button><button data-a="keep" class="cc">Continuer</button>'; openPop(pops.cancel,b); }
 pops.cancel.addEventListener('click',function(e){ var x=e.target.closest('button'); if(!x) return; var al=pops.cancel.querySelector('input').checked; closePops();
