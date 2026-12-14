@@ -119,7 +119,7 @@ function fixOk(){ var F=store.fix; if(!F) return true; var c=curStarts(); if(c==
  if(!F.starts){ if(MAP&&MAP.sig===sig()&&(!F.pend||MAP.sig!==F.pend||Date.now()-F.t>4000)){ F.starts=c; delete F.pend; delete F.t; save(); } return true; }
  return c===F.starts; }
 // « Respecter les sauts de portée de l'auteur » : la case n'est à jour que réglages du lecteur ouverts ;
-// on les ouvre un instant, on coche si besoin, puis on les referme. cb(true) si la mise en page a dû changer.
+// on les ouvre un instant, on coche si besoin, puis on les referme. Le rappel reçoit « vrai » si la mise en page a dû changer.
 function rsbSet(on,cb){ var g=[].slice.call(document.querySelectorAll('footer.controlbar button')).filter(function(b){ return (b.title||'')==='Plus de paramètres'||/settings/i.test(b.getAttribute('aria-label')||''); })[0];
  var r0=rsbBox(), open=!!(r0&&r0.closest('label')&&r0.closest('label').offsetParent);
  if(!open&&g) g.click();
@@ -1696,6 +1696,8 @@ pops.fixq=mkPop('ssa3fixq'); var fixCB=null;
 // message avec boutons (en bas, au-dessus du lecteur)
 var actEl=document.createElement('div'); actEl.id='ssa3act'; document.body.appendChild(actEl); var actT=null;
 function actToast(m,acts,ms){ clearTimeout(actT); actEl.innerHTML='<span></span>'+acts.map(function(a,i){ return '<button data-i="'+i+'"'+(i===0?' class="pri"':'')+'>'+esc(a[0])+'</button>'; }).join(''); actEl.firstChild.textContent=m; actEl.style.display='flex';
+ // au-dessus de la barre d'annotation (ou du lecteur), centré sur elle
+ var q=bar.offsetParent?bar.getBoundingClientRect():null, ft=document.querySelector('footer.controlbar'), fb=ft?ft.getBoundingClientRect().top:innerHeight; actEl.style.bottom=(innerHeight-(q&&q.top>innerHeight/2?q.top:fb)+10)+'px'; actEl.style.left=(q?q.left+q.width/2:innerWidth/2)+'px';
  actEl.onclick=function(e){ var b=e.target.closest('button'); if(!b) return; actEl.style.display='none'; clearTimeout(actT); var f=acts[+b.dataset.i][1]; if(f) f(); };
  actT=setTimeout(function(){ actEl.style.display='none'; },ms||9000); }
 // comme dans le premier prototype : un trait qui relie deux lignes d'un calque libre sera déplacé au prochain changement
