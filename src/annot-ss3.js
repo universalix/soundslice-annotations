@@ -1716,6 +1716,8 @@ function actToast(m,acts,ms){ clearTimeout(actT); actEl.innerHTML='<span></span>
 // effacer le trait (et sa pointe), passer à la mise en page voulue, puis on retrace dans le calque figé
 function redrawIn(id,go){ push(); var ids=companions(id), F; store.items=store.items.filter(function(x){ return ids.indexOf(x.id)<0; }); F=fixLayer(); store.active=F.id; save(); draw();
  go(function(){ renderLayers(); syncBar(); toast('Retracez votre annotation : elle ira dans « '+F.name+' ».',6000); }); }
+// ranger tout de suite l'annotation (chaque point accroché à sa mesure, dans la mise en page affichée), puis figer la mise en page choisie
+function fixWith(id,mode){ push(); var keep=store.fix; store.fix={mode:mode,starts:null}; toFixed(id,true); store.fix=keep; makeFix(mode); }
 function offerFix(id){ var it=store.items.filter(function(x){ return x.id===id; })[0]; if(!it) return; var A=[];
  if(store.fix&&fixOk()){
   actToast('Ce trait relie deux lignes : il se déplacera si la mise en page change. Le ranger dans le calque figé ?',[['Figer',function(){ toFixed(id); }],['Laisser libre',null]],10000); return; }
@@ -1723,19 +1725,19 @@ function offerFix(id){ var it=store.items.filter(function(x){ return x.id===id; 
   // une mise en page figée existe déjà, mais la partition ne l'a pas : on la rétablit et on retrace
   actToast('Ce trait relie deux lignes, mais la partition n’a pas sa mise en page figée ('+fixModeName()+'). Une seule mise en page figée est possible.',[['Rétablir et retracer',function(){ redrawIn(id,function(k){ if(store.fix.mode==='author') rsbSet(true,k); else customSet(store.fix,function(){ save(); k(); }); }); }],['Laisser libre',null]],12000); return; }
  // pas encore de mise en page figée : garder la sienne, ou prendre celle de l'auteur et retracer
- A.push(['Figer ma mise en page',function(){ push(); makeFix('custom',function(){ setTimeout(function(){ toFixed(id); },400); }); }]);
- if(hasAuthorBreaks()) A.push(['Mise en page de l’auteur et retracer',function(){ redrawIn(id,function(k){ makeFix('author',k); }); }]);
+ A.push(['Figer ma mise en page',function(){ fixWith(id,'custom'); }]);
+ if(hasAuthorBreaks()) A.push(['Mise en page de l’auteur',function(){ fixWith(id,'author'); }]);
  A.push(['Laisser libre',null]);
- actToast('Ce trait relie deux lignes : il se déplacera si la mise en page change. Une seule mise en page figée est possible par partition.',A,14000); }
+ actToast('Ce trait relie deux lignes. Pour qu’il ne bouge plus, figer la mise en page (une seule possible par partition) : il sera enregistré dans un calque figé.',A,14000); }
 // compagnons : traits du même calque dessinés à moins de 15 s et qui le touchent presque (pointe de flèche)
 function companions(id){ var it=store.items.filter(function(x){ return x.id===id; })[0], G0=geo[id], ids=[id]; if(!it) return ids;
  store.items.forEach(function(x){ if(x.id===id||x.layer!==it.layer||x.type!=='stroke'||!x.t||Math.abs(x.t-it.t)>15000) return; var g2=geo[x.id]; if(!g2||!G0) return; var sp=8; var R0=resolve((it.an&&it.an.at)||null); if(R0) sp=R0[2];
   if(g2.pts.some(function(p){ return G0.pts.some(function(q){ return Math.hypot(p[0]-q[0],p[1]-q[1])<2.5*sp; }); })) ids.push(x.id); });
  return ids; }
 function fixLayer(){ var F=store.layers.filter(function(l){ return l.fix; })[0]; if(!F){ F={id:'l'+Date.now().toString(36),name:'Calque figé',visible:true,fix:1}; store.layers.push(F); normLayers(); } F.visible=true; return F; }
-function toFixed(id){ var it=store.items.filter(function(x){ return x.id===id; })[0]; if(!it) return;
+function toFixed(id,noPush){ var it=store.items.filter(function(x){ return x.id===id; })[0]; if(!it) return;
  if(!store.fix){ askFix(function(){ setTimeout(function(){ toFixed(id); },400); }); return; }
- push(); var F=fixLayer(), ids=companions(id);
+ if(!noPush) push(); var F=fixLayer(), ids=companions(id);
  var n=0; ids.forEach(function(k){ var x=store.items.filter(function(y){ return y.id===k; })[0], gx=geo[k]; if(!x||!gx) return; var P=gx.pts.map(function(q){ return [q[0],q[1]]; }); x.layer=F.id; if(classify(P,x)) n++; });
  save(); draw(); renderLayers(); syncBar(); layerToast(n>1?n+' traits rangés dans « '+F.name+' »':'Trait rangé dans « '+F.name+' »'); }
 function askFix(cb,change){ fixCB=cb; var has=hasAuthorBreaks(), nf=store.items.filter(function(it){ var L=layerById(it.layer); return L&&L.fix; }).length;
