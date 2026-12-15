@@ -1713,19 +1713,32 @@ function actToast(m,acts,ms){ clearTimeout(actT); actEl.innerHTML='<span></span>
  actT=setTimeout(function(){ actEl.style.display='none'; },ms||9000); }
 // comme dans le premier prototype : un trait qui relie deux lignes d'un calque libre sera déplacé au prochain changement
 // de mise en page ; on propose de le ranger (avec sa pointe de flèche dessinée juste avant ou après) dans un calque figé
-function offerFix(id){ var it=store.items.filter(function(x){ return x.id===id; })[0]; if(!it) return;
- actToast('Ce trait relie deux lignes : il se déplacera si la mise en page change. Le ranger dans un calque figé ?',[['Figer',function(){ toFixed(id); }],['Laisser libre',null]],10000); }
-function toFixed(id){ var it=store.items.filter(function(x){ return x.id===id; })[0]; if(!it) return;
- if(!store.fix){ askFix(function(){ setTimeout(function(){ toFixed(id); },400); }); return; }
- var F=store.layers.filter(function(l){ return l.fix; })[0];
- push(); if(!F){ F={id:'l'+Date.now().toString(36),name:'Calque figé',visible:true,fix:1}; store.layers.push(F); normLayers(); } F.visible=true;
- var G0=geo[id], ids=[id];
- // compagnons : traits du même calque dessinés à moins de 15 s et qui le touchent presque (pointe de flèche)
+// effacer le trait (et sa pointe), passer à la mise en page voulue, puis on retrace dans le calque figé
+function redrawIn(id,go){ push(); var ids=companions(id), F; store.items=store.items.filter(function(x){ return ids.indexOf(x.id)<0; }); F=fixLayer(); store.active=F.id; save(); draw();
+ go(function(){ renderLayers(); syncBar(); toast('Retracez votre annotation : elle ira dans « '+F.name+' ».',6000); }); }
+function offerFix(id){ var it=store.items.filter(function(x){ return x.id===id; })[0]; if(!it) return; var A=[];
+ if(store.fix&&fixOk()){
+  actToast('Ce trait relie deux lignes : il se déplacera si la mise en page change. Le ranger dans le calque figé ?',[['Figer',function(){ toFixed(id); }],['Laisser libre',null]],10000); return; }
+ if(store.fix){
+  // une mise en page figée existe déjà, mais la partition ne l'a pas : on la rétablit et on retrace
+  actToast('Ce trait relie deux lignes, mais la partition n’a pas sa mise en page figée ('+fixModeName()+'). Une seule mise en page figée est possible.',[['Rétablir et retracer',function(){ redrawIn(id,function(k){ if(store.fix.mode==='author') rsbSet(true,k); else customSet(store.fix,function(){ save(); k(); }); }); }],['Laisser libre',null]],12000); return; }
+ // pas encore de mise en page figée : garder la sienne, ou prendre celle de l'auteur et retracer
+ A.push(['Figer ma mise en page',function(){ push(); makeFix('custom',function(){ setTimeout(function(){ toFixed(id); },400); }); }]);
+ if(hasAuthorBreaks()) A.push(['Mise en page de l’auteur et retracer',function(){ redrawIn(id,function(k){ makeFix('author',k); }); }]);
+ A.push(['Laisser libre',null]);
+ actToast('Ce trait relie deux lignes : il se déplacera si la mise en page change. Une seule mise en page figée est possible par partition.',A,14000); }
+// compagnons : traits du même calque dessinés à moins de 15 s et qui le touchent presque (pointe de flèche)
+function companions(id){ var it=store.items.filter(function(x){ return x.id===id; })[0], G0=geo[id], ids=[id]; if(!it) return ids;
  store.items.forEach(function(x){ if(x.id===id||x.layer!==it.layer||x.type!=='stroke'||!x.t||Math.abs(x.t-it.t)>15000) return; var g2=geo[x.id]; if(!g2||!G0) return; var sp=8; var R0=resolve((it.an&&it.an.at)||null); if(R0) sp=R0[2];
   if(g2.pts.some(function(p){ return G0.pts.some(function(q){ return Math.hypot(p[0]-q[0],p[1]-q[1])<2.5*sp; }); })) ids.push(x.id); });
+ return ids; }
+function fixLayer(){ var F=store.layers.filter(function(l){ return l.fix; })[0]; if(!F){ F={id:'l'+Date.now().toString(36),name:'Calque figé',visible:true,fix:1}; store.layers.push(F); normLayers(); } F.visible=true; return F; }
+function toFixed(id){ var it=store.items.filter(function(x){ return x.id===id; })[0]; if(!it) return;
+ if(!store.fix){ askFix(function(){ setTimeout(function(){ toFixed(id); },400); }); return; }
+ push(); var F=fixLayer(), ids=companions(id);
  var n=0; ids.forEach(function(k){ var x=store.items.filter(function(y){ return y.id===k; })[0], gx=geo[k]; if(!x||!gx) return; var P=gx.pts.map(function(q){ return [q[0],q[1]]; }); x.layer=F.id; if(classify(P,x)) n++; });
  save(); draw(); renderLayers(); syncBar(); layerToast(n>1?n+' traits rangés dans « '+F.name+' »':'Trait rangé dans « '+F.name+' »'); }
-function askFix(cb,change){ fixCB=cb; var r=rsbBox(), has=!!r&&!!r.closest('label')&&getComputedStyle(r.closest('label')).display!=='none', nf=store.items.filter(function(it){ var L=layerById(it.layer); return L&&L.fix; }).length;
+function askFix(cb,change){ fixCB=cb; var has=hasAuthorBreaks(), nf=store.items.filter(function(it){ var L=layerById(it.layer); return L&&L.fix; }).length;
  pops.fixq.innerHTML='<div class="fh">Figer la mise en page</div><p>Une partition n’a qu’<b>une seule</b> mise en page figée : tous les calques figés la partagent. Les calques libres continuent de suivre la musique.</p>'+
   (change&&nf?'<p class="fw">'+nf+' annotation'+(nf>1?'s':'')+' figée'+(nf>1?'s':'')+' risque'+(nf>1?'nt':'')+' de ne plus tomber juste.</p>':'')+
   '<button data-a="author"'+(has?'':' disabled')+'><b>Sauts de portée de l’auteur</b><small>'+(has?'Les mêmes lignes sur tous les appareils, tenues par Soundslice.':'Cette partition n’a pas de sauts de portée.')+'</small></button>'+
@@ -1734,11 +1747,11 @@ function askFix(cb,change){ fixCB=cb; var r=rsbBox(), has=!!r&&!!r.closest('labe
  var an=bar; ['layers','layersN','title','layerChip'].some(function(k){ return (CTL[k]||[]).some(function(x){ if(x.offsetParent){ an=x; return true; } }); }); openPop(pops.fixq,an); }
 pops.fixq.addEventListener('click',function(e){ var x=e.target.closest('button'); if(!x||x.disabled) return; var a=x.dataset.a; closePops(); if(a==='no') return;
  if(!MAP){ toast('Relevé de la partition en cours : réessayez dans un instant.'); return; }
- push();
- var cb=fixCB; fixCB=null;
- var done=function(){ save(); draw(); renderLayers(); syncBar(); toast('Mise en page figée : '+fixModeName()+'.',3500); if(cb) cb(); };
+ push(); var cb=fixCB; fixCB=null; makeFix(a,cb); });
+function makeFix(a,cb){ var done=function(){ save(); draw(); renderLayers(); syncBar(); toast('Mise en page figée : '+fixModeName()+'.',3500); if(cb) cb(); };
  if(a==='author'){ var s0=sig(); rsbSet(true,function(ch){ store.fix=ch?{mode:'author',starts:null,pend:s0,t:Date.now()}:{mode:'author',starts:curStarts()}; done(); }); }
- else { var s1=sig(), F={mode:'custom'}; customSet(F,function(ch){ F.starts=ch?null:curStarts(); if(ch){ F.pend=s1; F.t=Date.now(); } store.fix=F; done(); }); } });
+ else { var s1=sig(), F={mode:'custom'}; customSet(F,function(ch){ F.starts=ch?null:curStarts(); if(ch){ F.pend=s1; F.t=Date.now(); } store.fix=F; done(); }); } }
+function hasAuthorBreaks(){ var r=rsbBox(); return !!r&&!!r.closest('label')&&getComputedStyle(r.closest('label')).display!=='none'; }
 function cancelAnn(b){ if(!sess||snap()===sess||st.noAsk||!b){ exitAnn(false); return; }
  pops.cancel.innerHTML='<div class="cq">Êtes-vous sûr ?</div><label class="ca"><span>Toujours</span><input type="checkbox"><i></i></label><button data-a="drop" class="cd">Ne pas enregistrer</button><button data-a="keep" class="cc">Continuer</button>'; openPop(pops.cancel,b); }
 pops.cancel.addEventListener('click',function(e){ var x=e.target.closest('button'); if(!x) return; var al=pops.cancel.querySelector('input').checked; closePops();
