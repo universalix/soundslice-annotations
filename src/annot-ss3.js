@@ -1726,7 +1726,8 @@ function offerFix(id){ var it=store.items.filter(function(x){ return x.id===id; 
   actToast('Ce trait relie deux lignes, mais la partition n’a pas sa mise en page figée ('+fixModeName()+'). Une seule mise en page figée est possible.',[['Rétablir et retracer',function(){ redrawIn(id,function(k){ if(store.fix.mode==='author') rsbSet(true,k); else customSet(store.fix,function(){ save(); k(); }); }); }],['Laisser libre',null]],12000); return; }
  // pas encore de mise en page figée : garder la sienne, ou prendre celle de l'auteur et retracer
  A.push(['Figer ma mise en page',function(){ fixWith(id,'custom'); }]);
- if(hasAuthorBreaks()) A.push(['Mise en page de l’auteur',function(){ fixWith(id,'author'); }]);
+ // la mise en page de l'auteur change les lignes : on confirme, puis on efface le trait et on invite à le retracer dans le calque figé
+ if(hasAuthorBreaks()) A.push(['Mise en page de l’auteur',function(){ setTimeout(function(){ actToast('Utiliser la mise en page de l’auteur ? Les lignes vont changer : il faudra redessiner votre annotation dans le nouveau calque figé.',[['OK',function(){ redrawIn(id,function(k){ makeFix('author',k); }); }],['Annuler',function(){ offerFix(id); }]],14000); },50); }]);
  A.push(['Laisser libre',null]);
  actToast('Ce trait relie deux lignes. Pour qu’il ne bouge plus, figer la mise en page (une seule possible par partition) : il sera enregistré dans un calque figé.',A,14000); }
 // compagnons : traits du même calque dessinés à moins de 15 s et qui le touchent presque (pointe de flèche)
