@@ -1807,8 +1807,11 @@ pops.fixq.addEventListener('click',function(e){ var x=e.target.closest('button')
 function makeFix(a,cb){ var done=function(){ save(); draw(); renderLayers(); syncBar(); toast('Mise en page figée : '+fixModeName()+'.',3500); if(cb) cb(); };
  if(a==='author'){ var s0=sig(); rsbSet(true,function(ch){ store.fix=ch?{mode:'author',starts:null,pend:s0,t:Date.now()}:{mode:'author',starts:curStarts()}; done(); }); }
  else { var s1=sig(), F={mode:'custom'}; customSet(F,function(ch){ F.starts=ch?null:curStarts(); if(ch){ F.pend=s1; F.t=Date.now(); } store.fix=F; done(); }); } }
-function restoreFix(cb){ var F=store.fix; if(!F||fixOk()){ if(cb) cb(); return; } var k=function(){ save(); setTimeout(function(){ renderLayers(); syncBar(); },1500); if(cb) cb(); };
- if(F.mode==='author') rsbSet(true,k); else customSet(F,k); toast('Retour à la mise en page figée ('+fixModeName()+').',3000); }
+// on remet toujours les réglages mémorisés (zoom, largeur, « Adapté à l'écran » ou sauts de l'auteur) sans attendre le relevé
+// de la mise en page, qui peut être en cours ; rien ne bouge s'ils sont déjà en place
+function restoreFix(cb){ var F=store.fix; if(!F){ if(cb) cb(); return; }
+ var k=function(ch){ if(ch) toast('Retour à la mise en page figée ('+fixModeName()+').',3000); save(); setTimeout(function(){ renderLayers(); syncBar(); },1500); if(cb) cb(); };
+ if(F.mode==='author') rsbSet(true,k); else customSet(F,k); }
 function hasAuthorBreaks(){ var r=rsbBox(); return !!r&&!!r.closest('label')&&getComputedStyle(r.closest('label')).display!=='none'; }
 function cancelAnn(b){ if(!sess||snap()===sess||st.noAsk||!b){ exitAnn(false); return; }
  pops.cancel.innerHTML='<div class="cq">Êtes-vous sûr ?</div><label class="ca"><span>Toujours</span><input type="checkbox"><i></i></label><button data-a="drop" class="cd">Ne pas enregistrer</button><button data-a="keep" class="cc">Continuer</button>'; openPop(pops.cancel,b); }
