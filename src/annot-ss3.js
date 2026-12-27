@@ -1430,6 +1430,7 @@ function spAt(y){ var Y=sysAt(y); return Y?Y.sp:(firstSys()?firstSys().sp:6); }
 function startTool(e){
  if(!MAP||scanning){ toast('Patientez : la mise en page est en cours d\'analyse.',1500); return; }
  var p=pt(e);
+ if(st.tool!=='eraser'&&st.tool!=='select'&&!layerReady(p)) return;
  if(st.tool==='eraser'){ cur={id:e.pointerId,er:true,r:erR()+(e.pointerType==='touch'?3:0),t0:Date.now()}; ring(e); eraseAt(p); return; }
  if(st.tool==='select'){ var b=sel.length&&selBox();
   if(b&&inSel(p)){ var gm=document.createElementNS(NS,'g'); g.appendChild(gm);
@@ -1996,7 +1997,8 @@ function closeText(){ document.documentElement.classList.remove('ssa3typing'); i
 // ---- loupe de placement des tampons (façon Piascore, en plus simple) ----
 var LP={on:false,el:null,cv:null,tg:null};
 function lpD(){ return st.lpD||140; } function lpM(){ return st.lpM||2; } function lpG(){ return st.lpG!=null?st.lpG:45; }
-function loupeOn(x,y){ if(!LP.el){ LP.el=document.createElement('div'); LP.el.id='ssa3loupe';
+function loupeOn(x,y){ try{ loupeOn0(x,y); }catch(err){ LP.on=false; if(LP.el) LP.el.style.display='none'; } }
+function loupeOn0(x,y){ if(!LP.el){ LP.el=document.createElement('div'); LP.el.id='ssa3loupe';
   LP.el.innerHTML='<canvas></canvas><svg xmlns="http://www.w3.org/2000/svg"><g><use href="#ssa3g"/></g></svg><i class="lx"></i><i class="ly"></i>'; document.body.appendChild(LP.el);
   LP.cv=LP.el.querySelector('canvas'); LP.tg=LP.el.querySelector('svg g'); }
  var D=lpD(), dpr=window.devicePixelRatio||1; LP.cv.width=Math.round(D*dpr); LP.cv.height=Math.round(D*dpr);
@@ -2004,7 +2006,8 @@ function loupeOn(x,y){ if(!LP.el){ LP.el=document.createElement('div'); LP.el.id
  var c=D/2, h=Math.round(D*0.08); LP.el.querySelector('.lx').style.cssText='left:'+(c-h)+'px;top:'+(c-0.5)+'px;width:'+(2*h)+'px;height:1px'; LP.el.querySelector('.ly').style.cssText='left:'+(c-0.5)+'px;top:'+(c-h)+'px;width:1px;height:'+(2*h)+'px';
  LP.el.style.display='block'; LP.on=true; loupeAt(x,y); }
 function loupeOff(){ if(LP.el) LP.el.style.display='none'; LP.on=false; }
-function loupeAt(x,y){ if(!LP.on) return; var D=lpD(), R2=D/2, M=lpM(), G=lpG(), dpr=window.devicePixelRatio||1;
+function loupeAt(x,y){ try{ loupeAt0(x,y); }catch(err){} }
+function loupeAt0(x,y){ if(!LP.on) return; var D=lpD(), R2=D/2, M=lpM(), G=lpG(), dpr=window.devicePixelRatio||1;
  // juste au-dessus du doigt (à la distance réglée) ; près du haut de l'écran, à côté
  var lx=x, ly=y-R2-G; if(ly-R2<6){ ly=y; lx=x+(x<innerWidth/2?1:-1)*(R2+G+20); }
  LP.el.style.left=(lx-R2)+'px'; LP.el.style.top=(ly-R2)+'px';
@@ -2019,6 +2022,16 @@ function loupeAt(x,y){ if(!LP.on) return; var D=lpD(), R2=D/2, M=lpM(), G=lpG(),
  var br=box.getBoundingClientRect(), k=(box.offsetWidth?br.width/box.offsetWidth:1)*M;
  LP.tg.setAttribute('transform','translate('+(R2+(br.left-x)*M).toFixed(1)+' '+(R2+(br.top-y)*M).toFixed(1)+') scale('+k.toFixed(4)+')'); }
 function placeAt(x,y){ var F=firstSys(); if(F&&y<F.top-2.5*F.sp&&!zwSys(y)) return {pg:[r3((x-centerX())/F.sp), r3((y-F.top)/F.sp)]}; var Y=sysAt(y); return Y?{at:anchor(x,y,Y)}:null; }
+// calque actif invisible : ce qu'on ajouterait n'apparaîtrait pas
+function layerReady(p){ var L=layerById(store.active); if(!L) return true;
+ if((st.tool==='stamp'||st.tool==='text')&&hitObj(p)) return true;
+ if(!L.visible){ L.visible=true; save(); draw(); renderLayers(); syncBar(); toast('Le calque « '+L.name+' » était masqué : il est de nouveau affiché.',2500); return true; }
+ if(L.fix&&!fixOk()){ var free=store.layers.filter(function(l){ return !l.fix; })[0];
+  var A=[['Rétablir sa mise en page',function(){ restoreFix(); }]];
+  if(free) A.push(['Utiliser « '+free.name+' »',function(){ store.active=free.id; free.visible=true; save(); draw(); renderLayers(); syncBar(); toast('Calque actif : « '+free.name+' ».',1800); }]);
+  A.push(['Annuler',null]);
+  actToast('Le calque actif « '+L.name+' » est figé et masqué : la mise en page a changé, ce que vous ajoutez n’apparaîtrait pas.',A,10000); return false; }
+ return true; }
 function cancelCur(){ loupeOff(); if(cur&&cur.fresh&&cur.objmv){ var fid=cur.objmv; store.items=store.items.filter(function(i){ return i.id!==fid; }); if(undoS.length) undoS.pop(); save(); } if(cur&&cur.ht) clearTimeout(cur.ht); if(cur&&cur.lp) clearTimeout(cur.lp); var gm=cur&&cur.gm; if(cur&&cur.el&&cur.el.parentNode) cur.el.parentNode.removeChild(cur.el); cur=null; if(gm) draw(); }
 
 function simplify(P){ if(P.length<3) return P; var out=[P[0]]; for(var i=1;i<P.length-1;i++){ var l=out[out.length-1]; if(Math.hypot(P[i][0]-l[0],P[i][1]-l[1])>=1.5/Z.s) out.push(P[i]); } out.push(P[P.length-1]); return out; }
