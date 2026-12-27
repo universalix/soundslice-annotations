@@ -1992,6 +1992,7 @@ function loupeOn(x,y){ if(!LP.el){ LP.el=document.createElement('div'); LP.el.id
   LP.el.innerHTML='<canvas></canvas><svg xmlns="http://www.w3.org/2000/svg"><g><use href="#ssa3g"/></g></svg><i class="lx"></i><i class="ly"></i>'; document.body.appendChild(LP.el);
   LP.cv=LP.el.querySelector('canvas'); LP.tg=LP.el.querySelector('svg g'); }
  var D=LP.R*2, dpr=window.devicePixelRatio||1; LP.cv.width=Math.round(D*dpr); LP.cv.height=Math.round(D*dpr); LP.el.style.display='block'; LP.on=true; loupeAt(x,y); }
+window.__lp={on:function(x,y){ loupeOn(x,y); },off:function(){ loupeOff(); }};
 function loupeOff(){ if(LP.el) LP.el.style.display='none'; LP.on=false; }
 function loupeAt(x,y){ if(!LP.on) return; var R2=LP.R, M=LP.M, D=2*R2, dpr=window.devicePixelRatio||1;
  // au-dessus du doigt ; près du haut de l'écran, à côté
