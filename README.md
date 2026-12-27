@@ -23,8 +23,12 @@ Créez un favori et remplacez son adresse par ce code. Il ne change jamais : il 
 à chaque utilisation la dernière version de `ss3.min.js` depuis ce dépôt.
 
 ```
-javascript:(async()=>{if(window.__ssAnn3){window.__ssAnn3.toggle();return}try{const r=await fetch('https://raw.githubusercontent.com/universalix/soundslice-annotations/main/ss3.min.js?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);(0,eval)(await r.text())}catch(e){alert('Annoter Soundslice : impossible de charger le code ('+e.message+')')}})()
+javascript:(async()=>{if(window.__ssAnn3){window.__ssAnn3.toggle();return}const t=Date.now(),U=['https://universalix.github.io/soundslice-annotations/ss3.min.js?t='+t,'https://raw.githubusercontent.com/universalix/soundslice-annotations/main/ss3.min.js?t='+t,'https://cdn.jsdelivr.net/gh/universalix/soundslice-annotations@main/ss3.min.js'];let m='';for(const u of U){try{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);(0,eval)(await r.text());return}catch(e){m+=(m?', ':'')+e.message}}alert('Annoter Soundslice : impossible de charger le code ('+m+')')})()
 ```
+
+Le favori essaie trois sources dans l'ordre : GitHub Pages, puis raw.githubusercontent.com
+(qui peut refuser avec « HTTP 429 » quand on charge trop souvent depuis la même connexion),
+puis le CDN jsDelivr (dont la copie peut avoir quelques heures de retard).
 
 Sur iPhone et iPad, utilisez Safari : Brave sur iOS n'exécute pas les favoris
 `javascript:`.
