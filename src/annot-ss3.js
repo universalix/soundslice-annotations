@@ -1410,6 +1410,8 @@ function shapePts(k,a,b,sp){ var dx=b[0]-a[0], dy=b[1]-a[1], L=Math.hypot(dx,dy)
  else if(k==='ellipse'){ var cx=(a[0]+b[0])/2, cy=(a[1]+b[1])/2, rx=Math.abs(dx)/2, ry=Math.abs(dy)/2; for(var j=0;j<=48;j++){ var th=j/48*2*Math.PI; P.push([cx+rx*Math.cos(th),cy+ry*Math.sin(th)]); } }
  return /slur|ellipse/.test(k)?P:dens(P,Math.max(1,sp*0.4)); }
 // une forme peut donner plusieurs traits (portée, barre de reprise) ou une surface (cache, plein)
+// soufflets et portée restent horizontaux ; les liaisons, traits et flèches suivent le doigt
+var HORIZ={cresc:1,decresc:1,staff:1};
 function shapeParts(k,a,b,sp,w){ var o=shOpt(k), D=function(P){ return dens(P,Math.max(1,sp*0.4)); };
  if(k==='staff'){ o.n=Math.max(3,Math.min(12,o.n||5)); var dx=b[0]-a[0], dy=b[1]-a[1], L=Math.hypot(dx,dy)||1, n=[-dy/L,dx/L], N=o.n||5, out=[]; for(var i=0;i<N;i++){ var f=(i-(N-1)/2)*sp; out.push({P:D([[a[0]+n[0]*f,a[1]+n[1]*f],[b[0]+n[0]*f,b[1]+n[1]*f]]),w:Math.min(w,0.13)}); } var h=(N-1)/2*sp; [a,b].forEach(function(e){ out.push({P:D([[e[0]-n[0]*h,e[1]-n[1]*h],[e[0]+n[0]*h,e[1]+n[1]*h]]),w:Math.min(w,0.13)}); }); return out; }
  if(k==='repeat'){ var x=a[0], right=b[0]>=a[0], y0=Math.min(a[1],b[1]), y1=Math.max(a[1],b[1]), s2=sp;
@@ -1460,7 +1462,7 @@ function moveTool(e){
  var q=pt(e);
  if(cur.selmv||cur.objmv){ cur.dx=q[0]-cur.p0[0]; cur.dy=q[1]-cur.p0[1]; cur.gm.setAttribute('transform','translate('+cur.dx.toFixed(1)+' '+cur.dy.toFixed(1)+')'); if(LP.on) loupeAt(e.clientX,e.clientY); return; }
  if(cur.lasso){ if(cur.rect){ cur.P=rectPoly(cur.a,q); } else { var l0=cur.P[cur.P.length-1]; if(Math.abs(q[0]-l0[0])+Math.abs(q[1]-l0[1])>=1.5/Z.s) cur.P.push(q); } cur.el.setAttribute('d',polyD(cur.P)); return; }
- if(cur.shape){ cur.b=q; cur.el.setAttribute('d',partsD(shapeParts(cur.shape,cur.a,cur.b,cur.sp,st.shapeW),cur.a,cur.b)); if(LP.on) loupeAt(e.clientX,e.clientY); return; }
+ if(cur.shape){ if(HORIZ[cur.shape]) q=[q[0],cur.a[1]]; cur.b=q; cur.el.setAttribute('d',partsD(shapeParts(cur.shape,cur.a,cur.b,cur.sp,st.shapeW),cur.a,cur.b)); if(LP.on) loupeAt(e.clientX,e.clientY); return; }
  if(cur.lp&&Math.hypot(q[0]-cur.P[0][0],q[1]-cur.P[0][1])*Z.s>5){ clearTimeout(cur.lp); cur.lp=null; }
  if(cur.snap) return; // forme reconnue : le tracé ne bouge plus jusqu'au lever
  var evs=e.getCoalescedEvents?e.getCoalescedEvents():[e]; if(!evs.length) evs=[e];
