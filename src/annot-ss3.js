@@ -486,12 +486,12 @@ var DEF_PRESETS=[{id:'p1',c:'#2b2b2b',w:0.16,op:1},{id:'p2',c:'#d7263d',w:0.24,o
  {id:'p5',c:'#ffd400',w:1.7,op:0.4,hl:1},{id:'p6',c:'#ff5fa2',w:1.7,op:0.35,hl:1}];
 var st={mode:'read', instant:true, tool:'draw', preset:'p1', presets:DEF_PRESETS.slice(), stamp:[String.fromCodePoint(0xE522),'m'], stampS:2.8, stampC:'#1d1d1f', coll:0, stpPos:null, shape:'slurU', shapeW:0.18, shapeC:{}, shapeO:{}, shpPos:null, textS:1, erS:1,
  ruler:false, anch:false, visible:true, palette:'soundslice', barY:null, top:false, favC:null, cpTab:'grid'};
-try{ var pref=JSON.parse(localStorage.getItem('ssAnn3:prefs')||'{}'); ['preset','presets','stampS','stampC','coll','stpPos','stpSize','shpSize','shapeC','shapeO','shpPos','shape','shapeW','textS','erS','erW','miniTop','top','instant','tool','palette','barY','dock','zwM','zwK','favC','cpTab','pbank','tourDone','tips','lastAnn','selMode','lefty','barYc','noAsk','penSeen','fingerDraw','stLoupe','lpD','lpM','lpG'].forEach(function(k){ if(pref[k]!=null) st[k]=pref[k]; });
+try{ var pref=JSON.parse(localStorage.getItem('ssAnn3:prefs')||'{}'); ['preset','presets','stampS','stampC','coll','stpPos','stpSize','shpSize','shapeC','shapeO','shpPos','shape','shapeW','textS','erS','erW','miniTop','top','instant','tool','palette','barY','dock','zwM','zwK','favC','cpTab','pbank','tourDone','tips','lastAnn','selMode','lefty','barYc','noAsk','penSeen','fingerDraw','stLoupe','shLoupe','lpD','lpM','lpG'].forEach(function(k){ if(pref[k]!=null) st[k]=pref[k]; });
  if(pref.stampG){ var sg=STAMPS.filter(function(s){ return s[0]===pref.stampG; })[0]; if(sg) st.stamp=sg; } }catch(e){}
 if(!st.favC) st.favC=['#1d1d1f','#d7263d','#f26a1b','#ffd400','#138a4a','#1f5fd6','#7b3fbf','#ff5fa2'];
 if(st.tool==='pen'||st.tool==='hl') st.tool='draw';
 if(!st.presets||!st.presets.length) st.presets=DEF_PRESETS.slice();
-function savePrefs(){ try{ localStorage.setItem('ssAnn3:prefs',JSON.stringify({stLoupe:!!st.stLoupe,lpD:st.lpD,lpM:st.lpM,lpG:st.lpG,preset:st.preset,presets:st.presets,stampS:st.stampS,stampC:st.stampC,coll:st.coll,stpPos:st.stpPos,stampG:st.stamp[0],shape:st.shape,shapeW:st.shapeW,shapeC:st.shapeC,shapeO:st.shapeO,shpPos:st.shpPos,stpSize:st.stpSize,shpSize:st.shpSize,textS:st.textS,erS:st.erS,erW:st.erW,miniTop:st.miniTop,top:!!st.top,instant:!!st.instant,tool:st.tool,palette:st.palette,barY:st.barY,dock:st.dock,zwM:st.zwM,zwK:st.zwK,favC:st.favC,cpTab:st.cpTab,pbank:st.pbank,tourDone:st.tourDone,tips:st.tips,lastAnn:st.lastAnn,selMode:st.selMode,lefty:st.lefty,barYc:st.barYc,noAsk:st.noAsk,penSeen:st.penSeen,fingerDraw:st.fingerDraw})); }catch(e){} }
+function savePrefs(){ try{ localStorage.setItem('ssAnn3:prefs',JSON.stringify({stLoupe:!!st.stLoupe,shLoupe:!!st.shLoupe,lpD:st.lpD,lpM:st.lpM,lpG:st.lpG,preset:st.preset,presets:st.presets,stampS:st.stampS,stampC:st.stampC,coll:st.coll,stpPos:st.stpPos,stampG:st.stamp[0],shape:st.shape,shapeW:st.shapeW,shapeC:st.shapeC,shapeO:st.shapeO,shpPos:st.shpPos,stpSize:st.stpSize,shpSize:st.shpSize,textS:st.textS,erS:st.erS,erW:st.erW,miniTop:st.miniTop,top:!!st.top,instant:!!st.instant,tool:st.tool,palette:st.palette,barY:st.barY,dock:st.dock,zwM:st.zwM,zwK:st.zwK,favC:st.favC,cpTab:st.cpTab,pbank:st.pbank,tourDone:st.tourDone,tips:st.tips,lastAnn:st.lastAnn,selMode:st.selMode,lefty:st.lefty,barYc:st.barYc,noAsk:st.noAsk,penSeen:st.penSeen,fingerDraw:st.fingerDraw})); }catch(e){} }
 function curPreset(){ return st.presets.filter(function(p){ return p.id===st.preset; })[0]||st.presets[0]; }
 function inkColor(){ return curPreset().c; } // couleur des symboles, formes et textes : celle du préréglage choisi
 var ALLSHAPES=[['slurU','Liaison au-dessus'],['slurD','Liaison au-dessous'],['brL','Crochet ouvrant'],['brR','Crochet fermant'],['cresc','Crescendo'],['decresc','Decrescendo'],['line','Trait'],['arrow','Flèche'],['ellipse','Ovale'],['rect','Rectangle'],['staff','Portée'],['repeat','Barre de reprise'],['white','Cache blanc']], SHAPES=ALLSHAPES;
@@ -1100,8 +1100,7 @@ function renderStampPanel(){ var C=COLL[st.coll]||COLL[0], P=pops.stamp; P.class
   '<div class="grid">'+C.items.map(function(s,i){ var on=s[0]===st.stamp[0]&&s[1]===st.stamp[1]; return '<button data-i="'+i+'" class="'+(on?'on':'')+'" title="'+esc(SVL[s[0]]||MLAB[s[0]]||s[0])+'">'+stampPreview(s,'currentColor')+'</button>'; }).join('')+'</div>'+
   '<div class="dots">'+COLL.map(function(c,i){ return '<button data-c="'+i+'" title="'+esc(c.name)+'" class="'+(i===st.coll?'on':'')+'"></button>'; }).join('')+'</div>'+
   '<div class="foot"><input type="range" min="12" max="60" data-k="stampS" value="'+Math.round(st.stampS*10)+'" title="Taille"><span class="val">'+Math.round(st.stampS*10)+'</span><span style="flex:1"></span><button data-a="col" class="cw" title="Couleur" style="background:'+st.stampC+'"></button></div>'+
-  '<label class="stl"><input type="checkbox" data-k="stLoupe"'+(st.stLoupe?' checked':'')+'><span>Loupe pour placer précisément</span></label>'+
-  (st.stLoupe?'<div class="lpr">'+[['lpD','Taille',80,240,10,lpD(),' px'],['lpM','Zoom',15,40,1,Math.round(lpM()*10),''],['lpG','Distance au doigt',0,140,5,lpG(),' px']].map(function(r){ return '<label><span>'+r[1]+'</span><input type="range" data-k="'+r[0]+'" min="'+r[2]+'" max="'+r[3]+'" step="'+r[4]+'" value="'+r[5]+'"><b>'+(r[0]==='lpM'?'×'+(r[5]/10).toFixed(1):r[5]+r[6])+'</b></label>'; }).join('')+'</div>':'')+
+  loupeRows('stLoupe')+
   '<div class="sws" style="display:none">'+PCOL.map(function(c){ return '<button class="sw'+(c===st.stampC?' on':'')+'" data-sc="'+c+'" style="background:'+c+'"></button>'; }).join('')+'</div>'+panelHandles(); panelSize(P,'stpSize'); }
 pops.stamp.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var P=pops.stamp;
  if(b.dataset.i!=null){ st.stamp=COLL[st.coll].items[+b.dataset.i]; if(st.tool!=='stamp'){ st.tool='stamp'; } savePrefs(); [].forEach.call(P.querySelectorAll('.grid button'),function(x){ x.classList.toggle('on',x===b); }); syncBar(); return; }
@@ -1111,9 +1110,7 @@ pops.stamp.addEventListener('click',function(e){ var b=e.target.closest('button'
  if(a==='coll'){ var l=P.querySelector('.clist'); l.style.display=l.style.display==='none'?'block':'none'; return; }
  if(a==='col'){ CP.tab=st.cpTab||'grid'; colorPick(b,st.stampC,function(c){ st.stampC=c; savePrefs(); renderStampPanel(); }); } });
 pops.stamp.addEventListener('change',function(e){ if(e.target.dataset.k==='stLoupe'){ st.stLoupe=e.target.checked; savePrefs(); renderStampPanel(); toast(st.stLoupe?'Loupe activée : posez le doigt, faites glisser, la loupe montre où ira le tampon ; levez pour le poser.':'Loupe désactivée.',3500); } });
-pops.stamp.addEventListener('input',function(e){ var kk=e.target.dataset.k; if(kk==='lpD'||kk==='lpM'||kk==='lpG'){ var v=+e.target.value; st[kk]=kk==='lpM'?v/10:v; savePrefs(); var bb=e.target.nextElementSibling; if(bb) bb.textContent=kk==='lpM'?'×'+(v/10).toFixed(1):v+' px';
-  // aperçu : la loupe s'affiche un instant au centre de la partition avec les nouveaux réglages
-  var r0=box.getBoundingClientRect(), px=r0.left+Math.min(r0.width,innerWidth)/2, py=Math.max(r0.top,0)+Math.min(r0.height,innerHeight)/2+lpD()/2; loupeOn(px,py); clearTimeout(LP.pt); LP.pt=setTimeout(loupeOff,1200); return; } if(e.target.dataset.k==='stampS'){ st.stampS=e.target.value/10; var v=pops.stamp.querySelector('.val'); if(v) v.textContent=e.target.value; savePrefs(); } });
+pops.stamp.addEventListener('input',function(e){ if(loupeInput(e)) return; if(e.target.dataset.k==='stampS'){ st.stampS=e.target.value/10; var v=pops.stamp.querySelector('.val'); if(v) v.textContent=e.target.value; savePrefs(); } });
 
 function shCol(k){ return st.shapeC[k]||(k==='white'?'#ffffff':'#1d1d1f'); }
 function shOpt(k){ var o=st.shapeO[k]||{}; if(k==='staff'&&!o.n) o.n=5; if(k==='repeat'&&o.auto==null) o.auto=1; return o; }
@@ -1121,6 +1118,12 @@ var SHOPT={ellipse:[['fill',1,'Remplir'],['fill',0,'Trait']],rect:[['fill',1,'Re
 function openShapePanel(){ renderShapePanel(); var P=pops.shape; P.classList.add('on');
  var bb=bar.getBoundingClientRect(), x=st.shpPos?st.shpPos[0]*innerWidth:12, y=st.shpPos?st.shpPos[1]*innerHeight:(bar.style.display!=='none'&&bb.top<innerHeight/2?bb.bottom+6:12);
  if(fitPanel(P)) return; P.style.transform=''; P.style.left=Math.max(4,Math.min(innerWidth-P.offsetWidth-4,x))+'px'; P.style.top=Math.max(4,Math.min(innerHeight-P.offsetHeight-4,y))+'px'; }
+// case « Loupe » et ses trois curseurs (taille, zoom, distance au doigt), partagés entre tampons et formes
+function loupeRows(k){ return '<label class="stl"><input type="checkbox" data-k="'+k+'"'+(st[k]?' checked':'')+'><span>Loupe pour placer précisément</span></label>'+
+ (st[k]?'<div class="lpr">'+[['lpD','Taille',80,240,10,lpD(),' px'],['lpM','Zoom',15,40,1,Math.round(lpM()*10),''],['lpG','Distance au doigt',0,140,5,lpG(),' px']].map(function(r){ return '<label><span>'+r[1]+'</span><input type="range" data-k="'+r[0]+'" min="'+r[2]+'" max="'+r[3]+'" step="'+r[4]+'" value="'+r[5]+'"><b>'+(r[0]==='lpM'?'×'+(r[5]/10).toFixed(1):r[5]+r[6])+'</b></label>'; }).join('')+'</div>':''); }
+function loupeInput(e){ var kk=e.target.dataset.k; if(kk!=='lpD'&&kk!=='lpM'&&kk!=='lpG') return false; var v=+e.target.value; st[kk]=kk==='lpM'?v/10:v; savePrefs(); var bb=e.target.nextElementSibling; if(bb) bb.textContent=kk==='lpM'?'×'+(v/10).toFixed(1):v+' px';
+ // aperçu : la loupe s'affiche un instant au centre de la partition avec les nouveaux réglages
+ var r0=box.getBoundingClientRect(), px=r0.left+Math.min(r0.width,innerWidth)/2, py=Math.max(r0.top,0)+Math.min(r0.height,innerHeight)/2+lpD()/2; loupeOn(px,py); clearTimeout(LP.pt); LP.pt=setTimeout(loupeOff,1200); return true; }
 function renderShapePanel(open){ var P=pops.shape; P.className='ssa3pop ssa3stp ssa3shp'+(P.classList.contains('on')?' on':'')+(P.classList.contains('sheet')?' sheet':'');
  P.innerHTML='<div class="sh"><div class="grab"></div><div class="row"><span style="width:40px"></span><span class="ttl">Formes</span><span style="flex:1"></span><button data-a="x" class="x" title="Fermer">✕</button></div></div><div class="list">'+
   SHAPES.map(function(q){ var k=q[0], on=k===st.shape, c=shCol(k), o=SHOPT[k];
@@ -1128,7 +1131,7 @@ function renderShapePanel(open){ var P=pops.shape; P.className='ssa3pop ssa3stp 
     (o?'<button data-o="'+k+'" class="op" title="Options">•••</button>':'<span class="op"></span>')+'<button data-cs="'+k+'" class="dot" style="background:'+c+'" title="Couleur"></button></div>'+
     (open&&open.o===k?'<div class="opts">'+(o==='step'?'<span class="ol">'+shOpt(k).n+' lignes</span><button data-st="-1">−</button><button data-st="1">+</button>':o==='auto'?'<button data-ok="repeat" data-oy="auto" data-ov="'+(shOpt(k).auto?0:1)+'" class="'+(shOpt(k).auto?'on':'')+'">'+(shOpt(k).auto?'✓ ':'')+'Redimensionner automatiquement</button>':o.map(function(x){ return '<button data-ok="'+k+'" data-oy="'+x[0]+'" data-ov="'+x[1]+'" class="'+(shOpt(k)[x[0]]==x[1]?'on':'')+'">'+(shOpt(k)[x[0]]==x[1]?'✓ ':'')+x[2]+'</button>'; }).join(''))+'</div>':'')+
     (open&&open.c===k?'<div class="sws" style="display:flex">'+PCOL.map(function(c2){ return '<button class="sw'+(c2===c?' on':'')+'" data-k2="'+k+'" data-sc="'+c2+'" style="background:'+c2+'"></button>'; }).join('')+'</div>':''); }).join('')+
-  '</div><div class="foot"><input type="range" min="4" max="60" data-k="shapeW" value="'+Math.round(st.shapeW*100)+'" title="Épaisseur"><span class="val">'+Math.round(st.shapeW*100)+'</span></div>'+panelHandles(); panelSize(P,'shpSize'); }
+  '</div><div class="foot"><input type="range" min="4" max="60" data-k="shapeW" value="'+Math.round(st.shapeW*100)+'" title="Épaisseur"><span class="val">'+Math.round(st.shapeW*100)+'</span></div>'+loupeRows('shLoupe')+panelHandles(); panelSize(P,'shpSize'); }
 pops.shape.addEventListener('click',function(e){ var P=pops.shape, b=e.target.closest('button');
  if(b){ if(b.dataset.a==='x'){ closeSheet(P); return; }
   if(b.dataset.o){ renderShapePanel({o:b.dataset.o}); return; }
@@ -1137,7 +1140,8 @@ pops.shape.addEventListener('click',function(e){ var P=pops.shape, b=e.target.cl
   if(b.dataset.st){ var os=shOpt('staff'); os.n=Math.max(3,Math.min(12,os.n+(+b.dataset.st))); st.shapeO.staff=os; st.shape='staff'; savePrefs(); renderShapePanel({o:'staff'}); syncBar(); return; }
   if(b.dataset.ok){ var o=shOpt(b.dataset.ok); o[b.dataset.oy]=+b.dataset.ov; st.shapeO[b.dataset.ok]=o; st.shape=b.dataset.ok; savePrefs(); renderShapePanel({o:b.dataset.ok}); syncBar(); return; } }
  var r=e.target.closest('.srow2'); if(r){ st.shape=r.dataset.s; if(st.tool!=='shape') st.tool='shape'; savePrefs(); renderShapePanel(); syncBar(); } });
-pops.shape.addEventListener('input',function(e){ if(e.target.dataset.k==='shapeW'){ st.shapeW=e.target.value/100; var v=pops.shape.querySelector('.val'); if(v) v.textContent=e.target.value; savePrefs(); } });
+pops.shape.addEventListener('change',function(e){ if(e.target.dataset.k==='shLoupe'){ st.shLoupe=e.target.checked; savePrefs(); renderShapePanel(); toast(st.shLoupe?'Loupe activée : elle suit le doigt pendant le tracé de la forme.':'Loupe désactivée.',3000); } });
+pops.shape.addEventListener('input',function(e){ if(loupeInput(e)) return; if(e.target.dataset.k==='shapeW'){ st.shapeW=e.target.value/100; var v=pops.shape.querySelector('.val'); if(v) v.textContent=e.target.value; savePrefs(); } });
 
 // panneaux flottants : glisser l'en-tête pour déplacer, les traits du bas pour redimensionner (iPad, Mac)
 function panelHandles(){ return compactMQ.matches?'':'<div class="rz"><span class="rl" title="Redimensionner"></span><span class="rc" title="Redimensionner"></span><span class="rr" title="Redimensionner"></span></div>'; }
@@ -1442,7 +1446,7 @@ function startTool(e){
    cur={id:e.pointerId,objmv:nit.id,p0:p,dx:0,dy:0,gm:gm3,it:nit,fresh:1}; loupeOn(e.clientX,e.clientY); }
   return; }
  if(st.tool==='shape'){ var sp0=spAt(p[1]), c0=shCol(st.shape), el0=strokeEl(c0,Math.max(0.6,st.shapeW*sp0),1,0); if(st.shape==='white'||shOpt(st.shape).fill){ el0.setAttribute('fill',c0); if(st.shape==='white'){ el0.setAttribute('stroke','#999'); el0.setAttribute('stroke-dasharray','4 3'); el0.setAttribute('stroke-width','1'); } }
-  cur={id:e.pointerId,shape:st.shape,a:p,b:p,sp:sp0,c:c0,el:el0}; return; }
+  cur={id:e.pointerId,shape:st.shape,a:p,b:p,sp:sp0,c:c0,el:el0}; if(st.shLoupe) loupeOn(e.clientX,e.clientY); return; }
  // crayon / surligneur : préréglage choisi
  var pr0=curPreset(), sp=spAt(p[1]), prs=(e.pointerType==='pen'&&e.pressure>0)?(0.55+e.pressure*0.9):1, R=rulerSnap(e.clientX,e.clientY);
  if(R){ var q0=rproj(R,e.clientX,e.clientY); p=ptXY(q0[0],q0[1]); }
@@ -1455,7 +1459,7 @@ function moveTool(e){
  var q=pt(e);
  if(cur.selmv||cur.objmv){ cur.dx=q[0]-cur.p0[0]; cur.dy=q[1]-cur.p0[1]; cur.gm.setAttribute('transform','translate('+cur.dx.toFixed(1)+' '+cur.dy.toFixed(1)+')'); if(LP.on) loupeAt(e.clientX,e.clientY); return; }
  if(cur.lasso){ if(cur.rect){ cur.P=rectPoly(cur.a,q); } else { var l0=cur.P[cur.P.length-1]; if(Math.abs(q[0]-l0[0])+Math.abs(q[1]-l0[1])>=1.5/Z.s) cur.P.push(q); } cur.el.setAttribute('d',polyD(cur.P)); return; }
- if(cur.shape){ cur.b=q; cur.el.setAttribute('d',partsD(shapeParts(cur.shape,cur.a,cur.b,cur.sp,st.shapeW),cur.a,cur.b)); return; }
+ if(cur.shape){ cur.b=q; cur.el.setAttribute('d',partsD(shapeParts(cur.shape,cur.a,cur.b,cur.sp,st.shapeW),cur.a,cur.b)); if(LP.on) loupeAt(e.clientX,e.clientY); return; }
  if(cur.lp&&Math.hypot(q[0]-cur.P[0][0],q[1]-cur.P[0][1])*Z.s>5){ clearTimeout(cur.lp); cur.lp=null; }
  if(cur.snap) return; // forme reconnue : le tracé ne bouge plus jusqu'au lever
  var evs=e.getCoalescedEvents?e.getCoalescedEvents():[e]; if(!evs.length) evs=[e];
@@ -1622,7 +1626,7 @@ function endTool(){
  if(c.selmv){ if(Math.hypot(c.dx,c.dy)>2/Z.s){ push(); sel=moveItems(sel,c.dx,c.dy,false); if(selPoly) selPoly=selPoly.map(function(q){ return [q[0]+c.dx,q[1]+c.dy]; }); save(); draw(); if(sel.length) openSelPop(); return; }
   draw(); openSelPop(); return; } // toucher dans la sélection : la barre d'actions reste affichée
  if(c.objmv){ loupeOff(); if(Math.hypot(c.dx,c.dy)>3/Z.s){ if(!c.fresh) push(); moveItems([c.objmv],c.dx,c.dy,false); save(); draw(); } else { draw(); if(c.it.type==='text') openText(null,c.it); } return; }
- if(c.shape){ if(Math.hypot(c.b[0]-c.a[0],c.b[1]-c.a[1])<4/Z.s){ draw(); return; } var add=shapeItems(c.shape,c.a,c.b,c.sp,c.c,st.shapeW);
+ if(c.shape){ loupeOff(); if(Math.hypot(c.b[0]-c.a[0],c.b[1]-c.a[1])<4/Z.s){ draw(); return; } var add=shapeItems(c.shape,c.a,c.b,c.sp,c.c,st.shapeW);
   if(add.length){ push(); add.forEach(function(it){ store.items.push(it); }); save(); } draw(); return; }
  if(c.snap&&c.snap.dyn){ var rd=c.snap, a3=placeAt(rd.cx,rd.cy); if(a3){ push(); if(rd.ids) store.items=store.items.filter(function(i){ return rd.ids.indexOf(i.id)<0; }); store.items.push(Object.assign({id:uid(),t:Date.now(),layer:store.active,type:'stamp',g:rd.dyn,k:rd.dk,size:rd.dsz,c:c.pre.c},a3)); lastInk=null; save(); } draw(); return; }
  if(c.snap){ var r=c.snap, add2=shapeItems(r.k,r.a,r.b,r.sp,c.pre.c,c.pre.w);
@@ -1991,7 +1995,7 @@ var TXTDYN={ppp:0xE52A,pp:0xE52B,p:0xE520,mp:0xE52C,mf:0xE52D,f:0xE522,ff:0xE52F
 function closeText(){ document.documentElement.classList.remove('ssa3typing'); if(txtEd&&txtEd.pan&&window.scrollY) setTimeout(function(){ window.scrollTo(0,0); },250); if(!txtEd) return; var ed=txtEd.edit; if(txtEd.pad&&txtEd.pad.parentNode) txtEd.pad.parentNode.removeChild(txtEd.pad); if(txtEd.mk.parentNode) txtEd.mk.parentNode.removeChild(txtEd.mk); pops.text.classList.remove('on'); try{ txtEd.inp.blur(); }catch(e){} txtEd=null; if(ed) draw(); }
 // ---- loupe de placement des tampons (façon Piascore, en plus simple) ----
 var LP={on:false,el:null,cv:null,tg:null};
-function lpD(){ return st.lpD||150; } function lpM(){ return st.lpM||2.2; } function lpG(){ return st.lpG!=null?st.lpG:12; }
+function lpD(){ return st.lpD||140; } function lpM(){ return st.lpM||2; } function lpG(){ return st.lpG!=null?st.lpG:45; }
 function loupeOn(x,y){ if(!LP.el){ LP.el=document.createElement('div'); LP.el.id='ssa3loupe';
   LP.el.innerHTML='<canvas></canvas><svg xmlns="http://www.w3.org/2000/svg"><g><use href="#ssa3g"/></g></svg><i class="lx"></i><i class="ly"></i>'; document.body.appendChild(LP.el);
   LP.cv=LP.el.querySelector('canvas'); LP.tg=LP.el.querySelector('svg g'); }
