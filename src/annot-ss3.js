@@ -2140,8 +2140,8 @@ if(st.penSess&&!st.fingerDraw){ pend=null; pan={id:e.pointerId,x:e.clientX,y:e.c
  if(st.tool==='eraser'){ startTool(e); return; } // gomme : un doigt gomme tout de suite (forScore)
  if(MAP&&!scanning){ var p1=pt(e), bx=st.tool==='select'&&sel.length&&selBox();
   if(((st.tool==='stamp'||st.tool==='text')&&hitObj(p1))||(bx&&p1[0]>=bx[0]&&p1[0]<=bx[2]&&p1[1]>=bx[1]&&p1[1]<=bx[3])){ startTool(e); return; } } // toucher un symbole, un texte ou la sélection : on le fait glisser
- // tampon avec loupe : il apparaît dès que le doigt se pose et le suit (deux doigts pour faire défiler)
- if(st.tool==='stamp'&&st.stLoupe&&MAP&&!scanning){ startTool(e); return; }
+ // tampon ou forme avec loupe : la loupe apparaît dès que le doigt se pose (deux doigts pour faire défiler)
+ if(((st.tool==='stamp'&&st.stLoupe)||(st.tool==='shape'&&st.shLoupe))&&MAP&&!scanning){ startTool(e); return; }
  pend={id:e.pointerId,x:e.clientX,y:e.clientY,t:Date.now(),ev:e}; // doigt : on attend de savoir si c'est un trait, un tap ou un geste à deux doigts
 },true);
 window.addEventListener('pointermove',function(e){
