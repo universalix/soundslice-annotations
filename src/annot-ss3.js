@@ -1463,8 +1463,9 @@ function moveTool(e){
  if(cur.shape){ var A0=cur.a, dy0=q[1]-A0[1];
   // soufflets : toujours horizontaux, le doigt qui monte ou descend déplace tout le signe
   if(cur.shape==='cresc'||cur.shape==='decresc'){ cur.a2=[A0[0],q[1]]; cur.b=q; }
-  // portée : toujours horizontale, le doigt vers le bas l'agrandit, vers le haut la réduit
-  else if(cur.shape==='staff'){ var Nl=Math.max(3,Math.min(12,shOpt('staff').n||5)); cur.sp2=Math.max(cur.sp*0.3,cur.sp+dy0*2/(Nl-1)); cur.b=[q[0],A0[1]]; }
+  // portée : tracée depuis son coin supérieur gauche (le premier point est la ligne du haut) ; toujours horizontale,
+  // la ligne du bas suit le doigt : vers le bas la portée s'agrandit, vers le haut elle se réduit
+  else if(cur.shape==='staff'){ var Nl=Math.max(3,Math.min(12,shOpt('staff').n||5)); cur.sp2=Math.max(cur.sp*0.3,cur.sp+dy0/(Nl-1)); var hm=A0[1]+cur.sp2*(Nl-1)/2; cur.a2=[A0[0],hm]; cur.b=[q[0],hm]; }
   else cur.b=q;
   var A1=cur.a2||A0; cur.el.setAttribute('d',partsD(shapeParts(cur.shape,A1,cur.b,cur.sp2||cur.sp,st.shapeW),A1,cur.b)); if(LP.on) loupeAt(e.clientX,e.clientY); return; }
  if(cur.lp&&Math.hypot(q[0]-cur.P[0][0],q[1]-cur.P[0][1])*Z.s>5){ clearTimeout(cur.lp); cur.lp=null; }
