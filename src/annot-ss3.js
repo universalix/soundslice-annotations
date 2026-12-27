@@ -2044,14 +2044,35 @@ function simplify(P){ if(P.length<3) return P; var out=[P[0]]; for(var i=1;i<P.l
 
 // loupe à deux doigts
 function two(){ var ids=Object.keys(P); return ids.length>=2?[P[ids[0]],P[ids[1]]]:null; }
-function startGest(){ var t=two(); if(!t) return; var O=origin();
- gest={t0:Date.now(),mv:0,n:2,s0:Z.s,x0:Z.x,y0:Z.y,c0:[(t[0][0]+t[1][0])/2,(t[0][1]+t[1][1])/2],d0:Math.max(20,Math.hypot(t[0][0]-t[1][0],t[0][1]-t[1][1])),O:O,st0:sc.scrollTop,sl0:sc.scrollLeft}; }
+function startGest(){ var t=two(); if(!t) return; var O=origin(); stopInertia();
+ gest={t0:Date.now(),mv:0,n:2,s0:Z.s,x0:Z.x,y0:Z.y,c0:[(t[0][0]+t[1][0])/2,(t[0][1]+t[1][1])/2],d0:Math.max(20,Math.hypot(t[0][0]-t[1][0],t[0][1]-t[1][1])),O:O,st0:sc.scrollTop,sl0:sc.scrollLeft,mode:null,hist:[]}; }
+// deux doigts : on décide d'abord s'il s'agit de faire défiler ou de pincer, puis on s'y tient
+// (un léger écart des doigts pendant le défilement ne zoome plus)
 function doGest(){ var t=two(); if(!t||!gest) return; var c=[(t[0][0]+t[1][0])/2,(t[0][1]+t[1][1])/2], d=Math.hypot(t[0][0]-t[1][0],t[0][1]-t[1][1]);
- gest.mv=Math.max(gest.mv,Math.hypot(c[0]-gest.c0[0],c[1]-gest.c0[1]),Math.abs(d-gest.d0)); var s=Math.max(1,Math.min(6,gest.s0*d/gest.d0));
- if(s===1&&gest.s0===1){ sc.scrollTop=gest.st0-(c[1]-gest.c0[1])/KV; sc.scrollLeft=gest.sl0-(c[0]-gest.c0[0])/KH; return; } // pas de loupe : deux doigts font défiler
- var qx=(gest.c0[0]-gest.O[0]-gest.x0)/gest.s0, qy=(gest.c0[1]-gest.O[1]-gest.y0)/gest.s0;
+ var cm=Math.hypot(c[0]-gest.c0[0],c[1]-gest.c0[1]), r=d/gest.d0;
+ gest.mv=Math.max(gest.mv,cm,Math.abs(d-gest.d0));
+ if(!gest.mode){ if(Math.abs(r-1)>0.18&&Math.abs(d-gest.d0)>Math.max(24,cm*1.2)) gest.mode='zoom'; else if(cm>10) gest.mode='pan'; else return;
+  if(gest.mode==='zoom'){ gest.c0=c; gest.d0=Math.max(20,d); gest.s0=Z.s; gest.x0=Z.x; gest.y0=Z.y; return; } }
+ if(gest.mode==='pan'){ var now=performance.now(); gest.hist.push([now,c[0],c[1]]); while(gest.hist.length>6||(gest.hist.length>2&&now-gest.hist[0][0]>100)) gest.hist.shift();
+  gest.tc=c; if(!gest.raf) gest.raf=requestAnimationFrame(gestFrame); return; }
+ var s=Math.max(1,Math.min(6,gest.s0*d/gest.d0)), qx=(gest.c0[0]-gest.O[0]-gest.x0)/gest.s0, qy=(gest.c0[1]-gest.O[1]-gest.y0)/gest.s0;
  setZ(s,c[0]-gest.O[0]-s*qx,c[1]-gest.O[1]-s*qy); }
-function endGest(){ gest=null; if(Z.s<1.08) animZ(1,0,0); }
+// défilement appliqué une fois par image, pour rester fluide
+function gestFrame(){ var G=gest; if(!G) return; G.raf=0; var c=G.tc; if(!c) return; var dx=c[0]-G.c0[0], dy=c[1]-G.c0[1];
+ if(G.s0>1) setZ(G.s0,G.x0+dx,G.y0+dy); else { sc.scrollTop=G.st0-dy/KV; sc.scrollLeft=G.sl0-dx/KH; } }
+var INR=null;
+function stopInertia(){ if(INR){ cancelAnimationFrame(INR.raf); INR=null; } }
+// au lâcher, la partition continue sur sa lancée puis ralentit, comme le défilement d'iOS
+function startInertia(vx,vy){ stopInertia(); if(Math.hypot(vx,vy)<0.15) return; var last=performance.now(); INR={vx:vx,vy:vy,raf:0};
+ var f=function(){ if(!INR) return; var now=performance.now(), dt=Math.min(40,now-last); last=now; var k=Math.pow(0.995,dt);
+  INR.vx*=k; INR.vy*=k; var dx=INR.vx*dt, dy=INR.vy*dt;
+  if(Z.s>1) setZ(Z.s,Z.x+dx,Z.y+dy); else { var t0=sc.scrollTop, l0=sc.scrollLeft; sc.scrollTop-=dy/KV; sc.scrollLeft-=dx/KH; if(sc.scrollTop===t0) INR.vy=0; if(sc.scrollLeft===l0) INR.vx=0; }
+  if(Math.hypot(INR.vx,INR.vy)<0.02){ INR=null; return; } INR.raf=requestAnimationFrame(f); };
+ INR.raf=requestAnimationFrame(f); }
+function endGest(){ var G=gest; gest=null; if(G&&G.raf){ cancelAnimationFrame(G.raf); }
+ if(G&&G.mode==='pan'&&G.tc){ var dx=G.tc[0]-G.c0[0], dy=G.tc[1]-G.c0[1]; if(G.s0>1) setZ(G.s0,G.x0+dx,G.y0+dy); else { sc.scrollTop=G.st0-dy/KV; sc.scrollLeft=G.sl0-dx/KH; }
+  var H=G.hist; if(H.length>=2&&performance.now()-H[H.length-1][0]<80){ var a=H[0], b=H[H.length-1], dt=Math.max(8,b[0]-a[0]); startInertia((b[1]-a[1])/dt,(b[2]-a[2])/dt); } }
+ if(Z.s<1.08) animZ(1,0,0); }
 function doPan(e){ var dx=e.clientX-pan.x, dy=e.clientY-pan.y; pan.x=e.clientX; pan.y=e.clientY;
  if(Z.s>1) setZ(Z.s,Z.x+dx,Z.y+dy); else { sc.scrollTop-=dy/KV; sc.scrollLeft-=dx/KH; } }
 function tapAt(x,y){ var n=Date.now();
@@ -2126,7 +2147,7 @@ window.addEventListener('pointerdown',function(e){ var x=e.clientX, y=e.clientY;
 window.addEventListener('pointerdown',function(e){ if(!pickCB||!e.isTrusted||e.target.closest('.ssa3pop,#ssa3')) return; swallow(e); var cb=pickCB; pickCB=null; var c=pickAt(e);
  var stop=function(ev){ swallow(ev); }; window.addEventListener('click',stop,true); window.addEventListener('pointerup',stop,true); setTimeout(function(){ window.removeEventListener('click',stop,true); window.removeEventListener('pointerup',stop,true); },500); cb(c); },true);
 window.addEventListener('pointerdown',function(e){
- if(!onScore(e)) return;
+ if(!onScore(e)) return; stopInertia();
  if(st.mode!=='ann'){
   if(e.pointerType==='pen'&&st.instant){ enterAnn(true); }
   else { if(false&&e.pointerType==='touch'&&!lp){ lp={id:e.pointerId,x:e.clientX,y:e.clientY,t:setTimeout(function(){ var id=lp&&lp.id; lp=null; enterAnn(false); if(id!=null) mine[id]='ign'; },600)}; } return; }
